@@ -2,8 +2,6 @@
 
 [![Kstack compares six gene clusters. Kblast shows gene neighborhoods and Local BLAST hits. Kannotate maps protein domains. Kmatch displays a predicted structure and its PDB matches.](docs/showcase.png)](https://github.com/chasekayrouz/KBioSuite)
 
-*These screenshots show KBioSuite 0.7.0. Its Local BLAST panel previews offline search. Kblast in the public 0.6.2 release searches NCBI.*
-
 Protein bioinformatics tools for Macs with Apple silicon. KBioSuite finds the genomic
 neighborhoods of a protein's relatives, annotates protein domains, compares gene
 clusters and predicts a protein's structure to search for structural relatives.

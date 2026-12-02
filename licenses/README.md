@@ -74,3 +74,17 @@ Kannotate's `quick-search.json` qualification recipe identifies its 20-query
 sources: MIBiG **BGC0000316** (CC BY 4.0), P0CE47, CAC44203.1, E. coli **U00096.3**,
 and seeded synthetic sequences. No private research inputs are licensed or
 distributed by this index.
+
+The image at the top of the README (`docs/showcase.png`) is composed from window
+captures of the apps showing public data only. Kstack and Kblast's Local BLAST
+panel show MIBiG 4.0 entries **BGC0000194**, **BGC0000195**, **BGC0000225**,
+**BGC0000227**, **BGC0000245** and **BGC0002143**, and Kannotate shows protein
+ABR67749.1 from MIBiG **BGC0000316**. These records are from the [MIBiG 4.0 dataset](https://zenodo.org/records/14835872)
+by The MIBiG contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kblast's neighborhood
+panel shows the neighborhood of a hit for NCBI **CAC44203.1** in *Streptomyces
+coelicolor* A3(2) (NC_003888.3). Kmatch shows a prediction for the sequence of
+RCSB PDB **1RX2 chain A** and its PDB100 hits, named by RCSB.
+
+The footer uses the [GitHub mark from Octicons](https://github.com/primer/octicons/blob/v9.6.0/icons/mark-github.svg)
+(© 2020 GitHub, Inc., [MIT license](https://github.com/primer/octicons/blob/v9.6.0/LICENSE)).
+The Invertocat is a trademark of GitHub, Inc.

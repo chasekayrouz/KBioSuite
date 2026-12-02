@@ -99,9 +99,13 @@ def test_installed_provenance_requires_review(repository, case):
             },
         )
     result = state.inspect(root, destination)
-    with pytest.raises(RuntimeError, match="reconciliation"):
+    with pytest.raises(RuntimeError):
         state.require_installable(result)
-    state.require_installable(result, "reviewed previous local source")
+    if case == "divergent":
+        state.require_installable(result, "reviewed previous local source")
+    else:
+        with pytest.raises(RuntimeError, match="unverified"):
+            state.require_installable(result, "cannot reconcile an unverifiable install")
 
 
 def test_newer_installed_version_never_bypassed(repository):
@@ -128,3 +132,21 @@ def test_default_destination_is_the_suite_folder(repository, monkeypatch):
     result = state.inspect(root)
     assert result["destination"] == str(destination.parent / "home/Applications/KBioSuite")
     assert result["installed"] is None
+
+
+def test_missing_or_mismatched_external_receipt_cannot_qualify(repository):
+    import hashlib
+
+    root, destination = repository
+    install_record(root, destination, build=1)
+    assert "error" in state.inspect(root, destination)["installed"]
+    manifest = destination / ".kbiosuite-install.json"
+    receipt = destination.parent / f".{destination.name}-install.json"
+    value = {"verified": True, "destination": str(destination),
+             "version": "0.3.3", "build": 1, "source_commit": git(root, "rev-parse", "HEAD"),
+             "payload_sha256": {manifest.name: hashlib.sha256(manifest.read_bytes()).hexdigest()}}
+    receipt.write_text(json.dumps(value))
+    assert state.inspect(root, destination)["installed"]["build"] == 1
+    for field, changed in (("version", "0.3.4"), ("build", 2), ("source_commit", "0" * 40)):
+        receipt.write_text(json.dumps({**value, field: changed}))
+        assert "disagree" in state.inspect(root, destination)["installed"]["error"]

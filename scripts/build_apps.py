@@ -15,7 +15,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from kbiosuite.version import COPYRIGHT, LICENSE_NOTICE, MINIMUM_MACOS, __version__
+from kbiosuite.version import BUILD_NUMBER, COPYRIGHT, LICENSE_NOTICE, MINIMUM_MACOS, __version__
 
 try:
     from notice_inventory import (
@@ -107,7 +107,7 @@ def metadata(name):
         CFBundleIdentifier=APPS[name],
         CFBundleExecutable=name,
         CFBundlePackageType="APPL",
-        CFBundleVersion=__version__,
+        CFBundleVersion=str(BUILD_NUMBER),
         CFBundleShortVersionString=__version__,
         LSMinimumSystemVersion=MINIMUM_MACOS,
         NSHumanReadableCopyright=f"{COPYRIGHT}. {LICENSE_NOTICE}.",
@@ -160,7 +160,7 @@ def build_python():
     if required not in {version, ".".join(version.split(".")[:2])}:
         raise RuntimeError(
             f"Build with Python {required} from .python-version, not {version}: "
-            "run ./scripts/build-install.sh or `uv run --locked python scripts/build_apps.py`"
+            "run ./scripts/install-local.sh or `uv run --locked python scripts/build_apps.py`"
         )
     root = uv_python_root()
     if sys.implementation.name != "cpython" or not base.is_relative_to(root):
@@ -322,7 +322,7 @@ def validate(directory):
             info["CFBundleIdentifier"] != identity
             or info["CFBundleExecutable"] != name
             or info["CFBundleShortVersionString"] != __version__
-            or info["CFBundleVersion"] != __version__
+            or info["CFBundleVersion"] != str(BUILD_NUMBER)
             or info.get("LSMinimumSystemVersion") != MINIMUM_MACOS
         ):
             raise RuntimeError(f"Invalid identity/version/minimum macOS: {name}")
@@ -373,13 +373,14 @@ def validate(directory):
 
 def source_identity():
     """Record the exact local source without contacting a remote."""
+    from install_provenance import BUILD_INPUTS
+
     names = subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "src", "apps",
-         "packaging", "resources", "scripts/build_apps.py", "scripts/check_source_state.py",
-         "scripts/notice_inventory.py", SUPERVISOR_BUILD,
-         "pyproject.toml", "uv.lock",
-         ".python-version", *NOTICE_SOURCES], cwd=ROOT, text=True,
-    ).splitlines()
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+         *BUILD_INPUTS],
+        cwd=ROOT,
+    ).split(b"\0")
+    names = [os.fsdecode(name) for name in names if name]
     fingerprints = {
         name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
         for name in sorted(set(names)) if (ROOT / name).is_file()
@@ -432,6 +433,7 @@ def write_install_manifest(products, *, built_utc=None, source=None, python=None
     try:
         record = {
             "version": __version__,
+            "build": BUILD_NUMBER,
             "built_utc": built_utc or previous["built_utc"],
             "apps": APPS,
             "source": source or previous["source"],
@@ -574,9 +576,11 @@ def build(*, exact_runtime=False):
         products / "KBioSuite.app/Contents/MacOS/KBioSuite",
     )
     # Package.swift declares the same deployment target (checked by check_versions.py).
-    run("swift", "build", "--package-path", ROOT / "apps/kstack-macos", "-c", "release")
+    swift_build = stage / "swift"
+    run("swift", "build", "--package-path", ROOT / "apps/kstack-macos",
+        "--scratch-path", swift_build, "-c", "release")
     shutil.copy2(
-        ROOT / "apps/kstack-macos/.build/release/Kstack",
+        swift_build / "release/Kstack",
         products / "Kstack.app/Contents/MacOS/Kstack",
     )
     resources = products / "Kstack.app/Contents/Resources"
@@ -648,77 +652,28 @@ def build(*, exact_runtime=False):
     write_install_manifest(products, built_utc=stamp, source=build_source, python=python)
     validate(products)
     # Verified signed products suffice for reinstalling; intermediate apps are disposable.
-    for name in ("frozen", "work", "specs", "icons"):
+    for name in ("frozen", "work", "specs", "icons", "swift"):
         shutil.rmtree(stage / name)
     retain_latest_build(products)
     return products
 
 
-def install(products, destination):
-    validate(products)
-    manifest = json.loads((products / MANIFEST).read_text())
-    if manifest["source"] != source_identity():
-        raise RuntimeError("Build products do not match current source; rebuild before installing")
-    destination = destination.expanduser().resolve()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and not (destination / ".kbiosuite-install.json").is_file():
-        raise RuntimeError(f"Destination is not a suite-owned installation: {destination}")
-    # Refuse to replace running applications, including apps launched by Finder.
-    listing = subprocess.check_output(["/bin/ps", "-axo", "command="], text=True)
-    if any(
-        str(destination / f"{name}.app/Contents/") in line
-        for name in APPS
-        for line in listing.splitlines()
-    ):
-        raise RuntimeError("Quit the installed suite apps before updating")
-    stage = destination.parent / f".KBioSuite-install-{os.getpid()}.noindex"
-    if stage.exists():
-        raise RuntimeError(f"Inspect existing staging directory: {stage}")
-    run("/usr/bin/ditto", products, stage)
-    validate(stage)
-    rollback = destination.parent / ".KBioSuite-previous.noindex"
-    if rollback.exists():
-        if not (rollback / ".kbiosuite-install.json").is_file():
-            raise RuntimeError("Unowned rollback destination")
-        shutil.rmtree(rollback)
-    if destination.exists():
-        destination.rename(rollback)
-    try:
-        stage.rename(destination)
-        validate(destination)
-        for name in APPS:
-            run(LSREGISTER, "-f", destination / f"{name}.app")
-    except Exception:
-        if destination.exists():
-            destination.rename(stage)
-        if rollback.exists():
-            rollback.rename(destination)
-        raise
-    # The previous installation is needed only until promotion/verification succeeds.
-    if rollback.exists():
-        shutil.rmtree(rollback)
-    print(f"Installed all five apps at {destination}")
-
-
 def main():
-    from check_source_state import report
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true")
-    parser.add_argument("--install-only", type=Path)
-    parser.add_argument("--destination", type=Path, default=Path.home() / "Applications/KBioSuite")
-    parser.add_argument(
-        "--reconcile-installed", help="Approved reason for replacing unproven installed source"
-    )
+    parser.add_argument("--install-only", type=Path, metavar="PRODUCTS")
+    parser.add_argument("--destination", type=Path)
+    parser.add_argument("--reconcile-installed", metavar="REASON")
     args = parser.parse_args()
-    report(
-        ROOT, args.destination, install=args.install, reconcile_installed=args.reconcile_installed
-    )
-    products = args.install_only or build()
-    if args.install:
-        report(ROOT, args.destination, install=True, reconcile_installed=args.reconcile_installed)
-        install(products, args.destination)
-    print(products)
+    if args.install or args.install_only:
+        from install_local import install
+
+        install(ROOT, args.destination, install_only=args.install_only,
+                reconcile=args.reconcile_installed)
+    else:
+        if args.destination or args.reconcile_installed:
+            parser.error("--destination and --reconcile-installed require an installation")
+        print(build())
 
 
 if __name__ == "__main__":

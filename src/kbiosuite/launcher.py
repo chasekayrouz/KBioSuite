@@ -18,5 +18,5 @@ def main():
     del args
     app = Path.home() / "Applications" / "KBioSuite" / "KBioSuite.app"
     if not app.is_dir():
-        parser.exit(1, "Install the apps with ./scripts/build-install.sh first.\n")
+        parser.exit(1, "Install the apps with ./scripts/install-local.sh first.\n")
     return subprocess.call(["/usr/bin/open", str(app)])

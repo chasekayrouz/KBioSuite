@@ -1,6 +1,7 @@
 """Single source of the suite application and package version."""
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
+BUILD_NUMBER = 1
 COPYRIGHT = "Copyright © 2026 Chase Kayrouz"
 LICENSE_NOTICE = "MIT License"
 # Declared floor for every bundle: LSMinimumSystemVersion, Swift deployment targets and the

@@ -5,8 +5,10 @@ Uses only local Git and signed-build records.
 
 import argparse
 import ast
+import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -19,13 +21,23 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
-def version(text):
+def release_numbers(text):
+    fields = {}
     for node in ast.parse(text).body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets
-        ):
-            return ast.literal_eval(node.value)
-    raise ValueError("Missing application version")
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in {"__version__", "BUILD_NUMBER"}:
+                    fields[target.id] = ast.literal_eval(node.value)
+    if "__version__" not in fields:
+        raise ValueError("Missing application version")
+    build = fields.get("BUILD_NUMBER")
+    if "BUILD_NUMBER" in fields and (type(build) is not int or build <= 0):
+        raise ValueError("Invalid application build number")
+    return fields["__version__"], build
+
+
+def version(text):
+    return release_numbers(text)[0]
 
 
 def ancestor(root, older, newer):
@@ -83,13 +95,17 @@ def inspect(root, destination=None):
     destination = (destination or Path.home() / "Applications/KBioSuite").expanduser()
     record = destination / ".kbiosuite-install.json"
     head, main = git(root, "rev-parse", "HEAD"), git(root, "rev-parse", "refs/heads/main")
+    source_version, source_build = release_numbers((root / path).read_text())
+    main_version, main_build = release_numbers(git(root, "show", f"refs/heads/main:{path}"))
     state = {
         "branch": git(root, "branch", "--show-current") or "(detached)",
         "revision": head,
-        "version": version((root / path).read_text()),
+        "version": source_version,
+        "build": source_build,
         "dirty": bool(git(root, "status", "--porcelain", "--untracked-files=all")),
         "main_revision": main,
-        "main_version": version(git(root, "show", f"refs/heads/main:{path}")),
+        "main_version": main_version,
+        "main_build": main_build,
         "contains_main": ancestor(root, main, head),
         "destination": str(destination),
         "installed": None,
@@ -108,19 +124,40 @@ def inspect(root, destination=None):
     guard = push_guard(root, [tree["path"] for tree in state["worktrees"]])
     if guard is not None:
         state["push_guard"] = guard
-    if destination.exists():
+    receipt = destination.parent / f".{destination.name}-install.json"
+    if destination.exists() or os.path.lexists(receipt):
         try:
-            data = json.loads(record.read_text())
+            if destination.is_symlink() or record.is_symlink() or receipt.is_symlink():
+                raise ValueError("Installation metadata points to a symbolic link")
+            raw = record.read_bytes()
+            data = json.loads(raw)
             source = data["source"]
-            revision = source.get("commit")
+            revision = source["commit"]
+            build = data.get("build")
+            if "build" in data and (type(build) is not int or build < 1):
+                raise ValueError("Invalid build number in suite manifest")
+            if build is not None or receipt.exists():
+                installed = json.loads(receipt.read_bytes())
+                if not (
+                    build is not None and installed["verified"] is True
+                    and installed["destination"] == str(destination.absolute())
+                    and installed["version"] == data["version"] and installed["build"] == build
+                    and installed["source_commit"] == revision
+                    and installed["payload_sha256"][record.name] == hashlib.sha256(raw).hexdigest()
+                ):
+                    raise ValueError("External install receipt and suite manifest disagree")
+            known = bool(
+                isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision)
+                and committed(root, revision, path) is not None
+            )
             state["installed"] = {
-                "version": data["version"],
-                "revision": revision,
-                "dirty": source["dirty"],
-                "ancestor_of_source": bool(revision and ancestor(root, revision, head)),
+                "version": data["version"], "build": build, "revision": revision,
+                "dirty": source["dirty"], "known_revision": known,
+                "ancestor_of_source": known and ancestor(root, revision, head),
             }
-        except (OSError, ValueError, KeyError, TypeError):
-            state["installed"] = {"error": "Missing or invalid installed source provenance"}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            state["installed"] = {"error": "Missing or invalid installed source provenance: "
+                                          + str(error)}
     return state
 
 
@@ -134,6 +171,8 @@ def issues(state):
         result.append(
             f"Source version {state['version']} differs from main {state['main_version']}"
         )
+    if state.get("build") != state.get("main_build"):
+        result.append(f"Source build {state['build']} differs from main {state['main_build']}")
     for tree in state["worktrees"]:
         if tree["dirty"]:
             result.append(f"Uncommitted work in {tree['path']} ({tree['branch']})")
@@ -151,6 +190,9 @@ def issues(state):
                     f"Installed version {installed['version']} "
                     f"differs from source {state['version']}"
                 )
+            if installed.get("build") != state.get("build"):
+                result.append(f"Installed build {installed['build']} differs from source "
+                              f"{state['build']}")
             if installed["revision"] != state["revision"]:
                 result.append("Installed revision differs from current source")
             if not installed["ancestor_of_source"]:
@@ -168,14 +210,15 @@ def require_installable(state, reconcile_installed=None):
     installed = state["installed"]
     if not installed:
         return
-    if "error" not in installed:
-        # Applications use numeric release versions; fail closed on unknown version formats.
-        if tuple(map(int, installed["version"].split("."))) > tuple(
-            map(int, state["version"].split("."))
-        ):
-            raise RuntimeError("Refusing to downgrade the installed application version")
-        if installed["dirty"] is False and installed["ancestor_of_source"]:
-            return
+    if "error" in installed or installed["dirty"] is not False or not installed["known_revision"]:
+        raise RuntimeError("Installed provenance is unverified. Reconciliation requires a "
+                           "verified prior installation with a known source commit.")
+    def order(item):
+        return tuple(map(int, item["version"].split("."))), item.get("build") or 0
+    if order(installed) > order(state):
+        raise RuntimeError("Refusing to downgrade the installed version or build")
+    if installed["ancestor_of_source"]:
+        return
     if not reconcile_installed or not reconcile_installed.strip():
         raise RuntimeError(
             "Installed provenance needs reconciliation. Review it first, then record the "

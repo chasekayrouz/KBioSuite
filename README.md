@@ -144,10 +144,14 @@ share no queries, databases or results. [Run a local search](docs/user-guide.md#
 
 ## Update
 
-Quit all KBioSuite apps, download the new version and drag the KBioSuite folder onto
-Applications again. Choose **Replace** when asked. Your saved runs, settings and
-downloaded databases are kept, because they are stored in your Library folder, not in
-the apps.
+The KBioSuite launcher can tell you when a newer release is out. It never downloads or
+installs anything. [Update checks](docs/user-guide.md#update-checks) describes when it
+checks and what it sends.
+
+To update, quit all KBioSuite apps, download the new version and drag the KBioSuite
+folder onto the same Applications folder again. Choose **Replace** when asked. Your
+saved runs, settings and downloaded databases are kept, because they are stored in
+your Library folder, not in the apps.
 
 ## Uninstall
 
@@ -156,14 +160,20 @@ Delete these items in Finder (press **Cmd+Shift+G** to type a path):
 - `/Applications/KBioSuite` (or `~/Applications/KBioSuite`): the apps.
 - `~/Library/Application Support/KBioSuite` contains saved Kblast NCBI runs and
   the Local Library under `Kblast/Local/`. It also holds Kannotate databases,
-  search caches and checkpoints, Kmatch engines, models, PDB100 and runs, and any
-  shared Resources library you set up. This folder can be very large.
+  search caches and checkpoints, Kmatch engines, models, PDB100 and runs, the
+  launcher's update-check settings under `Launcher/`, and any shared Resources
+  library you set up. This folder can be very large.
 - `~/Library/Caches/KBioSuite`: Kmatch's sequence alignments and downloaded public PDB
   data.
 - Items whose names start with `org.kbiosuite.` in `~/Library/Preferences`,
   `~/Library/Caches` and `~/Library/WebKit`: app settings and web view data.
 - `~/.config/kblast`, if you created it. `~/.ncbi/api_key` only if no other software
   uses it.
+- If you built from source, `~/Applications/.KBioSuite-install.json` and
+  `~/Applications/.KBioSuite-previous.zip`, the install receipt and a ZIP of the
+  previous build. Also delete any folder there whose name starts with
+  `.KBioSuite-install-`. Finder hides names that start with a period until you press
+  **Cmd+Shift+.** (period).
 
 Kmatch's Boltz-2 setup uses uv, which keeps Python 3.12 in `~/.local/share/uv/python`
 and downloaded packages in `~/.cache/uv`. Delete those two folders only if you don't
@@ -213,37 +223,65 @@ GitHub, checks its checksum and keeps it inside the `KBioSuite` folder.
 ./scripts/kstack/setup-mmseqs.sh
 ```
 
-**5. Build and install.** Quit any KBioSuite apps that are open, then run:
+**5. Build and install.** Quit every KBioSuite app, including any downloaded copy,
+then run:
 
 ```sh
-./scripts/build-install.sh
+./scripts/install-local.sh
 ```
 
+The older command `./scripts/build-install.sh` runs the same installer.
+
+The installer builds the current commit of your local `main` branch. It copies that
+commit into a temporary folder in `~/Applications` with its own Python environment.
 The first build downloads Python 3.14 (managed by uv, without replacing any other
-Python on your Mac), creates a private Python environment inside the `KBioSuite`
-folder, compiles and signs the five apps for this Mac, checks them and installs them
-in `~/Applications/KBioSuite/`. A local build is for your own use: it accepts any
-Python 3.14 release that uv provides, while the published download is built with one
-exact Python release. If a check fails, your previous installation is left
-untouched. If you also installed the download in `/Applications/KBioSuite`, delete
-one of the two copies so that Spotlight finds only one.
+Python on your Mac). The installer compiles and signs the five apps for this Mac and
+checks them. It then starts private test copies of the five apps, so their windows
+appear briefly and close by themselves. When every check passes, it installs the
+apps in `~/Applications/KBioSuite/` and deletes the temporary folder. A local build is
+for your own use: it accepts any Python 3.14 release that uv provides, while the
+published download is built with one exact Python release. If a check fails, your
+previous installation is left untouched. If you also installed the download in
+`/Applications/KBioSuite`, delete one of the two copies so that Spotlight finds only
+one.
+
+The installer stops before changing anything when a KBioSuite app is running, when
+another installer is running, when the checkout has uncommitted changes or isn't on
+`main`, or when the installed version or build is newer. It replaces only a suite
+built from source. Quit and move a downloaded copy out of `~/Applications/KBioSuite` first,
+or use `--destination` to install the source build in a separate Applications subfolder.
+After some failed checks it keeps its temporary folder, whose name starts with
+`.KBioSuite-install-`, in `~/Applications` and names it in the message. It won't run
+again until you have looked at that folder and deleted it.
+
+Source-built apps need the same [first-time setup](#first-time-setup) as the download.
+A launcher built from source checks for updates only when you choose **Check for
+Updates…**.
 
 **6. Run the tests (optional).** The full test suite also needs
 [Node.js](https://nodejs.org) (`brew install node`) and Xcode, because the Kstack
-native tests use XCTest, which the Command Line Tools don't include.
+native tests use XCTest, which the Command Line Tools don't include. The tests use the
+checkout's own Python environment. Create or refresh it with `uv sync --locked` first.
 
 ```sh
+uv sync --locked
 ./scripts/test.sh
 ```
 
-To update, run `git pull` and then `./scripts/build-install.sh` again. The builder
-installs only from a clean checkout of `main` and refuses to replace a newer
-installed version with an older one. `src/kbiosuite/version.py` is the sole suite
-version source: **0.7.0**.
+To update, run `git pull` and then `./scripts/install-local.sh` again. The installer
+keeps a receipt and a ZIP of the previous build beside the apps, as
+`~/Applications/.KBioSuite-install.json` and `~/Applications/.KBioSuite-previous.zip`.
+Each update stores the build it replaces in that ZIP, so one previous build is kept.
+Running the installer again
+on the commit that is already installed checks the installation and leaves both files
+unchanged. `src/kbiosuite/version.py` is the sole suite
+version source: **0.8.0**.
 
-A source build also gives command-line versions of the tools (`uv run kblast`,
-`uv run kannotate`, `uv run kstack`, `uv run kmatch`); see the
-[user guide](docs/user-guide.md#command-line-use).
+A source checkout also gives command-line versions of the tools (`uv run kblast`,
+`uv run kannotate`, `uv run kstack`, `uv run kmatch`). The installer doesn't set up
+the checkout's Python environment, so run `uv sync --locked` in the `KBioSuite` folder
+before the first command and after each `git pull`. The
+[user guide](docs/user-guide.md#command-line-use) has examples.
 
 ## Using the apps
 
@@ -258,7 +296,7 @@ Kannotate, Kstack and Kblast's Local workspace keep your sequences on your Mac.
 Kblast's NCBI workspace sends your protein to NCBI. Kmatch folds and searches
 on your Mac and sends your sequence elsewhere only if you choose a network
 alignment. No app sends
-analytics or usage statistics, and the launcher never connects to the internet.
+analytics or usage statistics. The launcher can check GitHub for a newer release.
 
 **Kblast**
 
@@ -299,6 +337,18 @@ analytics or usage statistics, and the launcher never connects to the internet.
   - Foldseek from `mmseqs.com` and PDB100 from `foldseek.steineggerlab.workers.dev`;
   - the optional AlphaFold 3 code and its packages from GitHub and the Python Package
     Index.
+
+**KBioSuite launcher**
+
+- The launcher of a downloaded copy checks for a newer release at most once a day,
+  after you choose **OK** in its first-run note. **Check for Updates…** checks when
+  you choose it. The four tools don't check for updates.
+- Each check requests the public release feed from `github.com` and follows redirects
+  only to `github.com` and `release-assets.githubusercontent.com`. It sends the app
+  name and version. It uses no cookies, stored credentials or cache and sends no
+  telemetry, files or research data. GitHub sees your public IP address.
+- **Open Release Page…** opens the release page in your browser, as ordinary browser
+  traffic. [Update checks](docs/user-guide.md#update-checks)
 
 Building from source downloads Python and packages through uv (`github.com`,
 `pypi.org`, `files.pythonhosted.org`) and MMseqs2 from `github.com`.

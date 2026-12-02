@@ -77,59 +77,22 @@ def test_marked_build_from_smaller_suite_is_pruned_after_apps_grow(tmp_path):
     assert all(p.exists() for p in (foreign, incomplete, empty, new))
 
 
-@pytest.fixture
-def install_environment(tmp_path, monkeypatch):
-    built = products(tmp_path / "build.noindex/current/apps")
-    destination = products(tmp_path / "Applications/KBioSuite", "old")
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [(["--install"], (None, None, None)),
+     (["--install-only", "candidate", "--destination", "test-destination",
+       "--reconcile-installed", "reviewed"], (Path("candidate"), Path("test-destination"), "reviewed"))],
+)
+def test_build_cli_uses_locked_installer(monkeypatch, arguments, expected):
     calls = []
+    def install(root, destination, *, install_only, reconcile):
+        assert root == builder.ROOT
+        calls.append((install_only, destination, reconcile))
 
-    def run(*args):
-        calls.append(args)
-        if args[0] == "/usr/bin/ditto":
-            shutil.copytree(args[1], args[2])
-
-    monkeypatch.setattr(builder, "source_identity", lambda: {"commit": "fixture", "dirty": False})
-    monkeypatch.setattr(builder, "run", run)
-    monkeypatch.setattr(builder, "validate", lambda path: None)
-    monkeypatch.setattr(builder.subprocess, "check_output", lambda *a, **kw: "")
-    return built, destination, calls
-
-
-def test_successful_install_cleans_nonindexed_staging_and_rollback(install_environment):
-    built, destination, calls = install_environment
-    builder.install(built, destination)
-    assert (destination / "payload").read_text() == "new"
-    staging = next(call[2] for call in calls if call[0] == "/usr/bin/ditto")
-    assert staging.name.endswith(".noindex") and not staging.exists()
-    assert not (destination.parent / ".KBioSuite-previous.noindex").exists()
-    assert len([call for call in calls if call[0] == builder.LSREGISTER]) == len(builder.APPS)
-
-
-def test_failed_promotion_restores_previous_install(install_environment, monkeypatch):
-    built, destination, _ = install_environment
-
-    def validate(path):
-        if path == destination and (path / "payload").read_text() == "new":
-            raise RuntimeError("signature failure")
-
-    monkeypatch.setattr(builder, "validate", validate)
-    with pytest.raises(RuntimeError, match="signature failure"):
-        builder.install(built, destination)
-    assert (destination / "payload").read_text() == "old"
-    remaining = list(destination.parent.glob(".KBioSuite-install-*.noindex"))
-    assert len(remaining) == 1 and (remaining[0] / "payload").read_text() == "new"
-
-
-def test_running_install_is_never_replaced(install_environment, monkeypatch):
-    built, destination, calls = install_environment
-    monkeypatch.setattr(
-        builder.subprocess, "check_output",
-        lambda *a, **kw: str(destination / "Kannotate.app/Contents/MacOS/Kannotate"),
-    )
-    with pytest.raises(RuntimeError, match="Quit"):
-        builder.install(built, destination)
-    assert not calls
-    assert (destination / "payload").read_text() == "old"
+    monkeypatch.setitem(builder.sys.modules, "install_local", SimpleNamespace(install=install))
+    monkeypatch.setattr(builder.sys, "argv", ["build_apps.py", *arguments])
+    builder.main()
+    assert calls == [expected]
 
 
 MMSEQS_BINARY = b"thin arm64 mmseqs fixture"
@@ -156,7 +119,7 @@ def bundle(directory):
         (contents / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleIdentifier": identity, "CFBundleExecutable": name,
             "CFBundleShortVersionString": builder.__version__,
-            "CFBundleVersion": builder.__version__,
+            "CFBundleVersion": str(builder.BUILD_NUMBER),
             "LSMinimumSystemVersion": builder.MINIMUM_MACOS,
         }))
         (contents / "Resources/Notices").mkdir(parents=True)
@@ -361,7 +324,7 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
     for name in (
         ".python-version", "LICENSE", "licenses/README.md", "docs/kstack/LICENSE.biopython.rst",
         "docs/kstack/LICENSE.mmseqs.md", "docs/kmatch/af3.md", "resources/kstack/Kstack.icns",
-        "apps/kstack-macos/.build/release/Kstack", "apps/kbiosuite-macos/Launcher.swift",
+        "apps/kbiosuite-macos/Launcher.swift",
         "apps/kbiosuite-macos/InstallLocation.swift",
         "src/kstack/resources/template.html", "dependency.dist-info/LICENSE",
     ):
@@ -426,6 +389,10 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
             supervisor.parent.mkdir()
             supervisor.write_text("compiled")
             supervisor_steps.append("compile")
+        elif args[:2] == ("swift", "build"):
+            product = args[args.index("--scratch-path") + 1] / "release/Kstack"
+            product.parent.mkdir(parents=True)
+            product.write_text("fixture")
         elif args[0] == "swiftc":
             compiled.append(args)
         elif args[0] == "swift" and str(args[1]).endswith("create-icons.swift"):
@@ -574,13 +541,16 @@ def test_build_refuses_mmseqs_without_matching_setup_record(tmp_path, monkeypatc
         elif args[0] == "/usr/bin/ditto":
             shutil.copytree(args[1], args[2])
 
+        elif args[:2] == ("swift", "build"):
+            binary = args[args.index("--scratch-path") + 1] / "release/Kstack"
+            binary.parent.mkdir(parents=True)
+            binary.write_text("fixture")
+
     monkeypatch.setattr(builder, "run", run)
     (root / "licenses").mkdir(parents=True)
     identity = builder.collect_notices.__globals__["runtime_identity"]()
     (root / "licenses/inventory.json").write_text(json.dumps({"runtime_identity": identity}))
     (root / "src/kstack/resources").mkdir(parents=True)
-    (root / "apps/kstack-macos/.build/release").mkdir(parents=True)
-    (root / "apps/kstack-macos/.build/release/Kstack").write_text("fixture")
     (mmseqs / "bin/mmseqs").write_bytes(b"universal, not the thinned binary")
     with pytest.raises(RuntimeError, match="differs from its setup record"):
         builder.build()
@@ -590,17 +560,8 @@ def test_build_refuses_mmseqs_without_matching_setup_record(tmp_path, monkeypatc
         builder.build()
 
 
-def test_stale_build_never_replaces_install(install_environment, monkeypatch):
-    built, destination, calls = install_environment
-    monkeypatch.setattr(builder, "source_identity", lambda: {"commit": "new-tip", "dirty": False})
-    with pytest.raises(RuntimeError, match="do not match current source"):
-        builder.install(built, destination)
-    assert (destination / "payload").read_text() == "old"
-    assert not calls
-
-
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
 
 
 def test_source_identity_fingerprints_bundled_notice_sources(tmp_path, monkeypatch):

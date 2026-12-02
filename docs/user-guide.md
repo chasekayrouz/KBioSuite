@@ -9,6 +9,7 @@ setup, follow the [README](../README.md#installation).
 - [Annotate proteins: Kannotate](#annotate-proteins-kannotate)
 - [Compare gene clusters: Kstack](#compare-gene-clusters-kstack)
 - [Predict a structure and find structural homologs: Kmatch](#predict-a-structure-and-find-structural-homologs-kmatch)
+- [Update checks](#update-checks)
 - [Command-line use](#command-line-use)
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
@@ -40,6 +41,7 @@ the apps, so updating the apps keeps it:
 | `~/Library/Application Support/KBioSuite/Kannotate/` | Kannotate databases, Quick Search cache and checkpoints |
 | `~/Library/Application Support/KBioSuite/Kmatch/` | Kmatch engines, models, PDB100 database, settings and runs |
 | `~/Library/Caches/KBioSuite/Kmatch/` | Kmatch sequence alignments and downloaded public PDB data |
+| `~/Library/Application Support/KBioSuite/Launcher/` | The downloaded launcher's update-check settings |
 
 **Shared resources.** The launcher's **Shared resources…** button shows an inventory
 of a shared reference library, if you have set one up. Most people don't need one:
@@ -519,10 +521,64 @@ Failed and cancelled runs keep their partial files and logs. Because hit coordin
 are kept with the run, exports from both top-50 lists keep working after PDB100 is
 updated.
 
+## Update checks
+
+The KBioSuite launcher can tell you when a newer release is on GitHub. It never
+downloads or installs anything. The four tools don't check for updates. To install an
+update, follow [Update](../README.md#update) in the README.
+
+**Which copies check by themselves.** Only the launcher from the published download
+checks automatically. That copy carries the publisher's Developer ID signature and a
+public-release mark. A launcher built from source and a test build check only when
+you choose **Check for Updates…**. Versions before 0.8.0 never check.
+
+**The first time.** A note in the downloaded launcher's window explains the automatic
+check. It stays until you choose **OK** or **Turn Off**. Automatic checks start only
+after you choose **OK**. To change this later, bring the launcher window to the front
+and choose **Check for Updates Automatically** in the **KBioSuite** menu. That item
+appears only in the downloaded launcher.
+
+**When.** When a check is due, it runs a few seconds after the launcher window opens.
+The launcher makes at most one automatic attempt in 24 hours, even across launches. An
+automatic check that fails shows nothing.
+
+**Checking yourself.** Click **Check for Updates…** in the launcher window, or choose
+it in the **KBioSuite** menu while the launcher window is in front. The answer appears
+in the launcher window. It says whether you're up to date, whether a newer build needs
+a later version of macOS, or that the check failed.
+
+**What you see.** When a newer build runs on your Mac, the launcher names its version
+and build number.
+
+- **Open Release Page…** opens the release page in your browser. Download the disk
+  image there and install it as described in [Update](../README.md#update).
+- **Skip This Build** stops automatic checks from showing that build. **Check for
+  Updates…** still shows it.
+- **Later** hides the note until the next check.
+
+**What a check sends.** Each check sends an HTTPS GET request for
+`https://github.com/chasekayrouz/KBioSuite/releases/latest/download/appcast.xml`.
+The launcher follows redirects only over HTTPS and only to `github.com` and
+`release-assets.githubusercontent.com`. Each request sets four headers,
+`User-Agent: KBioSuite/<version>`, `Accept: application/xml`, `Accept-Language: *` and
+`Accept-Encoding: identity`. macOS adds ordinary connection headers. The check uses no
+cookies, stored credentials or cache and sends no telemetry, files or research data.
+GitHub sees your Mac's public IP address. The reply names the newest release, its
+build number and the oldest macOS it runs on. A check gives up after 15 seconds.
+
+Opening the release page is ordinary browser traffic. Your browser handles that visit
+with its own settings.
+
+**Settings.** The downloaded launcher keeps its update settings in
+`~/Library/Application Support/KBioSuite/Launcher/`. If it can't read or save them, it
+turns automatic checks off for that session and says so in its window.
+
 ## Command-line use
 
 A [source build](../README.md#build-from-source) also provides command-line tools.
-Run them from the `KBioSuite` folder:
+They use the checkout's own Python environment, which the installer doesn't create.
+Run `uv sync --locked` in the `KBioSuite` folder before the first command and after
+each `git pull`. Run the tools from the `KBioSuite` folder:
 
 ```sh
 uv run kblast                                   # Kblast desktop app
@@ -549,8 +605,14 @@ same command with `--resume` to continue. Add `--help` to any command for detail
 ## Troubleshooting
 
 **KBioSuite says it can't find the other apps, or asks you to move it to
-Applications.** Quit, drag the whole KBioSuite folder into Applications and open it
-from there. Keep all five apps together in that folder.
+Applications.** Quit and check that the whole KBioSuite folder, with all five apps, is
+in Applications. Then open KBioSuite from there. If the message appears again, open
+each tool from Finder or Spotlight. Each tool works on its own.
+
+**Check for Updates… says it couldn't check.** Check your internet connection and try
+again later. A network that blocks GitHub also blocks the check. The
+[releases page](https://github.com/chasekayrouz/KBioSuite/releases) lists every
+release.
 
 **macOS asks whether to open an app downloaded from the internet.** This happens once
 for each app after installing or updating. Click **Open**. If macOS says an app is

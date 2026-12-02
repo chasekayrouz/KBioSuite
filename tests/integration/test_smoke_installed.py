@@ -250,3 +250,37 @@ def test_rehearsal_failure_closes_only_the_launched_bundle(workspace, tmp_path, 
     assert report["kblast_local"]["status"] == "failed"
     assert not report["ok"] and report["cleanup"]["closed"] == ["Kblast"]
     assert not workspace.running
+
+
+def test_unsigned_and_release_signed_smoke_reopens_suppress_launcher_update_work(
+    workspace, monkeypatch
+):
+    requests = []
+    monkeypatch.setattr(smoke, "refuse_foreign", lambda directory: None)
+    monkeypatch.setattr(smoke.subprocess, "run", lambda args, **kwargs: requests.append(args))
+    fake = FakeApp(workspace.running, smoke.APPS["KBioSuite"], workspace.directory / "KBioSuite.app")
+    monkeypatch.setattr(smoke, "ready", lambda *args: [fake])
+    smoke.launch(workspace.directory, "KBioSuite")
+    smoke.launch(workspace.directory, "KBioSuite", "--smoke", "results.json")
+    assert requests[0][-2:] == ["--args", "--smoke-idle"]
+    assert requests[1][-3:] == ["--args", "--smoke", "results.json"]
+
+
+def test_fixture_home_reaches_launchservices_without_contact_credentials(workspace, tmp_path, monkeypatch):
+    home = tmp_path / "private-home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CFFIXED_USER_HOME", str(home))
+    monkeypatch.setenv("NCBI_EMAIL", "smoke@example.invalid")
+    monkeypatch.setenv("NCBI_API_KEY", "fixture")
+    calls = []
+    monkeypatch.setattr(smoke.subprocess, "run", lambda args, **kwargs: calls.append(args))
+    fake = FakeApp(workspace.running, KMATCH, workspace.directory / "Kmatch.app")
+    monkeypatch.setattr(smoke, "ready", lambda *args: [fake])
+    smoke.launch(workspace.directory, "Kmatch")
+    flags = calls[0]
+    pairs = dict(flags[i + 1].split("=", 1) for i, arg in enumerate(flags) if arg == "--env")
+    assert pairs["HOME"] == pairs["CFFIXED_USER_HOME"] == str(home)
+    assert pairs["KMATCH_HOME"] == str(home / "Library/Application Support/KBioSuite/Kmatch")
+    assert pairs["NCBI_API_KEY"] == pairs["NCBI_EMAIL"] == pairs["NCBI_API_KEY_FILE"] == ""
+    assert all(Path(value).is_relative_to(home) for value in pairs.values() if value)

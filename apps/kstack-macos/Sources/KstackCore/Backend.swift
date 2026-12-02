@@ -27,7 +27,7 @@ public struct Backend {
             }
         }
         guard let root = roots.first(where: { fm.fileExists(atPath: $0.appendingPathComponent("src/kstack/cli.py").path) }) else {
-            throw BackendError("Backend resources not found. Run scripts/build-install.sh.")
+            throw BackendError("Backend resources not found. Run scripts/install-local.sh.")
         }
         var candidates: [String] = []
         if let explicit = environment["KSTACK_PYTHON"] { candidates.append(explicit) }

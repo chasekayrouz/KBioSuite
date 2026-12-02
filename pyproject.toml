@@ -54,6 +54,7 @@ include = ["/src", "/apps", "/tests", "/scripts", "/examples", "/resources", "/l
 exclude = ["**/cache/**", "**/results/**", "**/.build/**"]
 
 [tool.pytest.ini_options]
+pythonpath = ["scripts"]
 testpaths = ["tests"]
 
 [tool.ruff]

@@ -19,7 +19,7 @@ from build_apps import (
     version_key,
 )
 
-from kbiosuite.version import COPYRIGHT, LICENSE_NOTICE, MINIMUM_MACOS, __version__
+from kbiosuite.version import BUILD_NUMBER, COPYRIGHT, LICENSE_NOTICE, MINIMUM_MACOS, __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 # The README label may wrap between any of its words.
@@ -77,6 +77,7 @@ def check(directory=None):
     assert manifest["project"]["dynamic"] == ["version"]
     assert "version" not in manifest["project"]
     assert manifest["tool"]["hatch"]["version"]["path"] == "src/kbiosuite/version.py"
+    assert type(BUILD_NUMBER) is int and BUILD_NUMBER > 0
     assert importlib.metadata.version("kbiosuite") == __version__
     for name in ["kbiosuite", "kblast", "kannotate", "kstack", "kmatch"]:
         assert importlib.import_module(name).__version__ == __version__, name
@@ -110,7 +111,7 @@ def check(directory=None):
         for name in ["KBioSuite", "Kblast", "Kannotate", "Kstack", "Kmatch"]:
             info = plistlib.loads((directory / f"{name}.app/Contents/Info.plist").read_bytes())
             assert info["CFBundleShortVersionString"] == __version__, name
-            assert info["CFBundleVersion"] == __version__, name
+            assert info["CFBundleVersion"] == str(BUILD_NUMBER), name
     check_floor(directory)
     print(f"All suite application versions agree: {__version__} (macOS {MINIMUM_MACOS}+)")
 

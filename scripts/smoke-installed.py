@@ -5,6 +5,7 @@ import contextlib
 import csv
 import json
 import os
+import pwd
 import shutil
 import socket
 import subprocess
@@ -197,7 +198,33 @@ def stop_launched(directory, names):
     return outcome
 
 
+def fixture_environment():
+    # open(1) and NSWorkspace both consult LaunchServices. The caller's HOME alone
+    # does not redirect an app launched by that service.
+    home = Path.home()
+    if os.environ.get("CFFIXED_USER_HOME") != str(home) or home == account_home():
+        return {}
+    suite = home / "Library/Application Support/KBioSuite"
+    temporary = home / "tmp"
+    temporary.mkdir(mode=0o700, exist_ok=True)
+    return {
+        "HOME": str(home), "CFFIXED_USER_HOME": str(home), "TMPDIR": str(temporary),
+        "KBIOSUITE_RESOURCES": str(suite / "Resources"),
+        "KANNOTATE_HOME": str(suite / "Kannotate"), "KMATCH_HOME": str(suite / "Kmatch"),
+        "KMATCH_CACHE": str(home / "Library/Caches/KBioSuite/Kmatch"),
+        "KBLAST_LOCAL_HOME": str(suite / "Kblast/Local"),
+        "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
+        "NCBI_EMAIL": "", "NCBI_API_KEY": "", "NCBI_API_KEY_FILE": "",
+    }
+
+
+def account_home():
+    return Path(pwd.getpwuid(os.getuid()).pw_dir)
+
+
 def launch(directory, name, *args):
+    if name == "KBioSuite" and not any(str(arg).startswith("--smoke") for arg in args):
+        args = ("--smoke-idle", *args)
     refuse_foreign(directory)
     # No activated shell, checkout cwd or developer environment variables.
     environment = {
@@ -206,8 +233,10 @@ def launch(directory, name, *args):
         "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
         "LANG": "en_US.UTF-8",
     }
+    overrides = fixture_environment()
+    flags = [arg for key, value in overrides.items() for arg in ("--env", f"{key}={value}")]
     subprocess.run(
-        ["/usr/bin/open", "-n", str(directory / f"{name}.app"), "--args", *map(str, args)],
+        ["/usr/bin/open", "-n", *flags, str(directory / f"{name}.app"), "--args", *map(str, args)],
         cwd="/tmp",
         env=environment,
         check=True,
@@ -666,7 +695,7 @@ def smoke(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apps", type=Path, default=Path.home() / "Applications/KBioSuite")
+    parser.add_argument("--apps", type=Path, default=account_home() / "Applications/KBioSuite")
     parser.add_argument("--kblast-local-only", action="store_true", help="Run only Kblast Local")
     parser.add_argument("--bridge-launches", type=int, default=10)
     parser.add_argument("--launch-cycles", type=int, default=3)
@@ -687,16 +716,25 @@ def main():
     args = parser.parse_args()
     if args.bridge_launches < 1 or args.launch_cycles < 1:
         parser.error("Launch counts must be positive")
-    smoke(
-        args.apps,
-        args.output.resolve(),
-        bridge_launches=args.bridge_launches,
-        launch_cycles=args.launch_cycles,
-        check_eutils=args.check_eutils,
-        kblast_rid=args.kblast_rid,
-        allow_uncommitted=args.allow_uncommitted,
-        local_only=args.kblast_local_only,
-    )
+    canonical = account_home() / "Applications/KBioSuite"
+    with contextlib.ExitStack() as stack:
+        if args.apps.absolute() == canonical:
+            # Match the installer's lock on the destination parent, including before any read.
+            import fcntl
+
+            fd = os.open(canonical.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            stack.callback(os.close, fd)
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        smoke(
+            args.apps,
+            args.output.resolve(),
+            bridge_launches=args.bridge_launches,
+            launch_cycles=args.launch_cycles,
+            check_eutils=args.check_eutils,
+            kblast_rid=args.kblast_rid,
+            allow_uncommitted=args.allow_uncommitted,
+            local_only=args.kblast_local_only,
+        )
 
 
 if __name__ == "__main__":

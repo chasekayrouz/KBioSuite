@@ -71,6 +71,8 @@ select = ["E", "F", "I", "UP", "B"]
 "scripts/kmatch/boltz_profile.py" = "py312"
 # The source-state checker also runs under macOS's system Python.
 "scripts/check_source_state.py" = "py39"
+# The push guard runs under whichever python3 Git finds (3.12 or later).
+"scripts/export_public.py" = "py312"
 
 # Preserve imported scientific-loop semantics and compact native-backend style.
 [tool.ruff.lint.per-file-ignores]

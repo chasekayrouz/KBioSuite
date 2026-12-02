@@ -1,0 +1,4567 @@
+{
+ "about": "One example of every request and response body of the /api/local wire contract (module docstring of kblast.local.routes). Shared by the page's mock server and the route tests. Identifiers, paths, names and sequences are synthetic.",
+ "definitions": {
+  "sequence_id_prefix": "kb",
+  "programs": [
+   {
+    "id": "blastn",
+    "query": "nucleotide",
+    "subject": "nucleotide",
+    "default_task": "megablast",
+    "has_gaps": true,
+    "has_strand": true,
+    "query_step": 1,
+    "subject_step": 1,
+    "orientation_note": "Both nucleotide spans show the aligned strand."
+   },
+   {
+    "id": "blastp",
+    "query": "protein",
+    "subject": "protein",
+    "default_task": "blastp",
+    "has_gaps": true,
+    "has_strand": false,
+    "query_step": 1,
+    "subject_step": 1,
+    "orientation_note": "Both spans use amino acid positions."
+   },
+   {
+    "id": "blastx",
+    "query": "nucleotide",
+    "subject": "protein",
+    "default_task": "blastx",
+    "has_gaps": true,
+    "has_strand": true,
+    "query_step": 3,
+    "subject_step": 1,
+    "orientation_note": "The signed query frame identifies the strand and reading frame."
+   },
+   {
+    "id": "tblastn",
+    "query": "protein",
+    "subject": "nucleotide",
+    "default_task": "tblastn",
+    "has_gaps": true,
+    "has_strand": false,
+    "query_step": 1,
+    "subject_step": 3,
+    "orientation_note": "The signed subject frame identifies the strand and reading frame."
+   },
+   {
+    "id": "tblastx",
+    "query": "nucleotide",
+    "subject": "nucleotide",
+    "default_task": "tblastx",
+    "has_gaps": false,
+    "has_strand": true,
+    "query_step": 3,
+    "subject_step": 3,
+    "orientation_note": "Signed frames identify the strand and reading frame on both sides."
+   }
+  ],
+  "molecules": [
+   {
+    "id": "nucleotide",
+    "label": "Nucleotide · whole GenBank records",
+    "unit": "nt"
+   },
+   {
+    "id": "protein",
+    "label": "Protein · GenBank CDS proteins",
+    "unit": "aa"
+   }
+  ],
+  "roles": [
+   {
+    "id": "query",
+    "folder": "Saved Queries"
+   },
+   {
+    "id": "database",
+    "folder": "Saved Databases"
+   }
+  ],
+  "modes": [
+   {
+    "id": "table",
+    "label": "Table only",
+    "has_alignments": false,
+    "default": false
+   },
+   {
+    "id": "alignments",
+    "label": "Table + alignments",
+    "has_alignments": true,
+    "default": true
+   },
+   {
+    "id": "overview",
+    "label": "Table + alignments + overview",
+    "has_alignments": true,
+    "default": false
+   },
+   {
+    "id": "csv",
+    "label": "CSV-only",
+    "has_alignments": false,
+    "default": false
+   }
+  ],
+  "name_fields": {
+   "nucleotide": [
+    "record name",
+    "accession",
+    "description"
+   ],
+   "protein": [
+    "gene",
+    "product",
+    "locus_tag",
+    "protein_id",
+    "record identifier",
+    "CDS coordinates"
+   ]
+  },
+  "name_templates": {
+   "nucleotide": {
+    "fields": [
+     "record name",
+     "description"
+    ],
+    "delimiter": " | "
+   },
+   "protein": {
+    "fields": [
+     "gene",
+     "product",
+     "locus_tag"
+    ],
+    "delimiter": " | "
+   }
+  },
+  "settings": {
+   "defaults": {
+    "evalue": "10",
+    "max_targets": 500,
+    "threads": 1,
+    "word_size": "",
+    "matrix": "",
+    "reward": "",
+    "penalty": "",
+    "gap_open": "",
+    "gap_extend": "",
+    "filtering": "default",
+    "soft_masking": "default",
+    "coverage": "",
+    "identity": "",
+    "strand": "both"
+   },
+   "matrices": [
+    "BLOSUM45",
+    "BLOSUM50",
+    "BLOSUM62",
+    "BLOSUM80",
+    "BLOSUM90",
+    "PAM30",
+    "PAM70",
+    "PAM250"
+   ],
+   "rules": [
+    {
+     "name": "threads",
+     "kind": "count",
+     "choices": [],
+     "flags": {
+      "blastn": "num_threads",
+      "blastp": "num_threads",
+      "blastx": "num_threads",
+      "tblastn": "num_threads",
+      "tblastx": "num_threads"
+     }
+    },
+    {
+     "name": "word_size",
+     "kind": "number",
+     "choices": [],
+     "flags": {
+      "blastn": "word_size",
+      "blastp": "word_size",
+      "blastx": "word_size",
+      "tblastn": "word_size",
+      "tblastx": "word_size"
+     }
+    },
+    {
+     "name": "matrix",
+     "kind": "choice",
+     "choices": [
+      "",
+      "BLOSUM45",
+      "BLOSUM50",
+      "BLOSUM62",
+      "BLOSUM80",
+      "BLOSUM90",
+      "PAM30",
+      "PAM70",
+      "PAM250"
+     ],
+     "flags": {
+      "blastn": null,
+      "blastp": "matrix",
+      "blastx": "matrix",
+      "tblastn": "matrix",
+      "tblastx": "matrix"
+     }
+    },
+    {
+     "name": "reward",
+     "kind": "number",
+     "choices": [],
+     "flags": {
+      "blastn": "reward",
+      "blastp": null,
+      "blastx": null,
+      "tblastn": null,
+      "tblastx": null
+     }
+    },
+    {
+     "name": "penalty",
+     "kind": "number",
+     "choices": [],
+     "flags": {
+      "blastn": "penalty",
+      "blastp": null,
+      "blastx": null,
+      "tblastn": null,
+      "tblastx": null
+     }
+    },
+    {
+     "name": "identity",
+     "kind": "percent",
+     "choices": [],
+     "flags": {
+      "blastn": "perc_identity",
+      "blastp": null,
+      "blastx": null,
+      "tblastn": null,
+      "tblastx": null
+     }
+    },
+    {
+     "name": "gap_open",
+     "kind": "number",
+     "choices": [],
+     "flags": {
+      "blastn": "gapopen",
+      "blastp": "gapopen",
+      "blastx": "gapopen",
+      "tblastn": "gapopen",
+      "tblastx": null
+     }
+    },
+    {
+     "name": "gap_extend",
+     "kind": "number",
+     "choices": [],
+     "flags": {
+      "blastn": "gapextend",
+      "blastp": "gapextend",
+      "blastx": "gapextend",
+      "tblastn": "gapextend",
+      "tblastx": null
+     }
+    },
+    {
+     "name": "filtering",
+     "kind": "choice",
+     "choices": [
+      "default",
+      "yes",
+      "no"
+     ],
+     "flags": {
+      "blastn": "dust",
+      "blastp": "seg",
+      "blastx": "seg",
+      "tblastn": "seg",
+      "tblastx": "seg"
+     }
+    },
+    {
+     "name": "soft_masking",
+     "kind": "choice",
+     "choices": [
+      "default",
+      "true",
+      "false"
+     ],
+     "flags": {
+      "blastn": "soft_masking",
+      "blastp": "soft_masking",
+      "blastx": "soft_masking",
+      "tblastn": "soft_masking",
+      "tblastx": "soft_masking"
+     }
+    },
+    {
+     "name": "coverage",
+     "kind": "percent",
+     "choices": [],
+     "flags": {
+      "blastn": "qcov_hsp_perc",
+      "blastp": "qcov_hsp_perc",
+      "blastx": "qcov_hsp_perc",
+      "tblastn": "qcov_hsp_perc",
+      "tblastx": "qcov_hsp_perc"
+     }
+    },
+    {
+     "name": "strand",
+     "kind": "choice",
+     "choices": [
+      "both",
+      "plus",
+      "minus"
+     ],
+     "flags": {
+      "blastn": "strand",
+      "blastp": null,
+      "blastx": "strand",
+      "tblastn": null,
+      "tblastx": "strand"
+     }
+    }
+   ]
+  },
+  "row_semantics": [
+   {
+    "id": "hits",
+    "label": "One row per subject hit"
+   },
+   {
+    "id": "hsps",
+    "label": "HSP detail · one row per alignment"
+   }
+  ],
+  "export_fields": [
+   {
+    "id": "query_name",
+    "label": "Query name",
+    "level": "both"
+   },
+   {
+    "id": "query_id",
+    "label": "Query local ID",
+    "level": "both"
+   },
+   {
+    "id": "query_length",
+    "label": "Query length",
+    "level": "both"
+   },
+   {
+    "id": "subject_name",
+    "label": "Subject name",
+    "level": "both"
+   },
+   {
+    "id": "subject_id",
+    "label": "Subject local ID",
+    "level": "both"
+   },
+   {
+    "id": "subject_length",
+    "label": "Subject length",
+    "level": "both"
+   },
+   {
+    "id": "max_hsp_bit_score",
+    "label": "Max HSP bit score",
+    "level": "hits"
+   },
+   {
+    "id": "min_hsp_evalue",
+    "label": "Min HSP E-value",
+    "level": "hits"
+   },
+   {
+    "id": "reported_hsp_query_coverage_percent",
+    "label": "Query coverage % (union of reported HSPs)",
+    "level": "hits"
+   },
+   {
+    "id": "total_hsp_bit_score",
+    "label": "Total HSP bit score",
+    "level": "hits"
+   },
+   {
+    "id": "hsp_count",
+    "label": "HSP count",
+    "level": "hits"
+   },
+   {
+    "id": "best_hsp_identity_percent",
+    "label": "Best-HSP identity %",
+    "level": "hits"
+   },
+   {
+    "id": "best_hsp_alignment_length",
+    "label": "Best-HSP alignment length",
+    "level": "hits"
+   },
+   {
+    "id": "best_hsp_gaps",
+    "label": "Best-HSP gaps",
+    "level": "hits"
+   },
+   {
+    "id": "hsp_bit_score",
+    "label": "HSP bit score",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_raw_score",
+    "label": "HSP raw score",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_evalue",
+    "label": "HSP E-value",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_identity_percent",
+    "label": "HSP identity %",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_alignment_length",
+    "label": "HSP alignment length",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_gaps",
+    "label": "HSP gaps",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_query_start",
+    "label": "HSP query start",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_query_end",
+    "label": "HSP query end",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_subject_start",
+    "label": "HSP subject start",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_subject_end",
+    "label": "HSP subject end",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_query_frame",
+    "label": "HSP query frame",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_subject_frame",
+    "label": "HSP subject frame",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_identical_residues",
+    "label": "HSP identical residues",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_positive_residues",
+    "label": "HSP positive residues",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_aligned_query",
+    "label": "HSP aligned query",
+    "level": "hsps"
+   },
+   {
+    "id": "hsp_aligned_subject",
+    "label": "HSP aligned subject",
+    "level": "hsps"
+   }
+  ],
+  "export_defaults": {
+   "hits": [
+    "query_name",
+    "query_id",
+    "subject_name",
+    "subject_id",
+    "max_hsp_bit_score",
+    "min_hsp_evalue",
+    "reported_hsp_query_coverage_percent",
+    "best_hsp_identity_percent",
+    "best_hsp_alignment_length",
+    "best_hsp_gaps",
+    "hsp_count"
+   ],
+   "hsps": [
+    "query_name",
+    "query_id",
+    "subject_name",
+    "subject_id",
+    "hsp_bit_score",
+    "hsp_evalue",
+    "hsp_identity_percent",
+    "hsp_alignment_length",
+    "hsp_gaps",
+    "hsp_query_start",
+    "hsp_query_end",
+    "hsp_subject_start",
+    "hsp_subject_end",
+    "hsp_query_frame",
+    "hsp_subject_frame"
+   ]
+  },
+  "export_formats": [
+   {
+    "id": "csv",
+    "label": "CSV",
+    "extension": "csv",
+    "whole_run": false,
+    "delimited": true,
+    "requires_overview": false
+   },
+   {
+    "id": "tsv",
+    "label": "TSV",
+    "extension": "tsv",
+    "whole_run": false,
+    "delimited": true,
+    "requires_overview": false
+   },
+   {
+    "id": "html",
+    "label": "Offline HTML report",
+    "extension": "html",
+    "whole_run": false,
+    "delimited": false,
+    "requires_overview": false
+   },
+   {
+    "id": "xml",
+    "label": "Standard BLAST XML · all queries",
+    "extension": "xml",
+    "whole_run": true,
+    "delimited": false,
+    "requires_overview": false
+   },
+   {
+    "id": "text",
+    "label": "Raw BLAST pairwise text · all queries",
+    "extension": "txt",
+    "whole_run": true,
+    "delimited": false,
+    "requires_overview": false
+   },
+   {
+    "id": "fasta",
+    "label": "Full-length subject FASTA",
+    "extension": "fa",
+    "whole_run": false,
+    "delimited": false,
+    "requires_overview": false
+   },
+   {
+    "id": "svg",
+    "label": "Graphical overview SVG",
+    "extension": "svg",
+    "whole_run": false,
+    "delimited": false,
+    "requires_overview": true
+   }
+  ],
+  "sorts": [
+   {
+    "id": "score",
+    "label": "Max bits",
+    "descending": true
+   },
+   {
+    "id": "evalue",
+    "label": "Min E-value",
+    "descending": false
+   },
+   {
+    "id": "identity",
+    "label": "Best-HSP identity %",
+    "descending": true
+   },
+   {
+    "id": "coverage",
+    "label": "Query coverage %",
+    "descending": true
+   },
+   {
+    "id": "name",
+    "label": "Subject name",
+    "descending": false
+   }
+  ],
+  "limits": {
+   "hits": 50,
+   "queries": 200,
+   "alignment_columns": 600,
+   "sequences": 100,
+   "preview_residues": 10000,
+   "preview_names": 3,
+   "paste_request_bytes": 67108864
+  },
+  "score_band_bits": [
+   40,
+   50,
+   80,
+   200
+  ],
+  "metric_note": "Subject metrics: maximum HSP bit score, minimum HSP E-value, union coverage of reported HSPs. Identity, length and gaps describe one best HSP (highest bit score, then lowest E-value, then engine order). Coordinates are 1-based inclusive in each underlying molecule.",
+  "stages": {
+   "cancelling": "Cancelling · waiting for owned processes to stop",
+   "initial": {
+    "search": "Preparing search",
+    "create": "Creating Library item",
+    "rebuild": "Rebuilding database",
+    "delete": "Deleting saved item",
+    "rename": "Renaming saved item",
+    "preview": "Reading name preview",
+    "toolchain": "Checking BLAST+ executables",
+    "dismiss": "Dismissing result",
+    "refresh": "Refreshing Library"
+   }
+  }
+ },
+ "status": {
+  "unchecked": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": false,
+   "blocked": "BLAST+ has not been checked yet.",
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 0,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "unchecked",
+    "source": "none",
+    "detail": "",
+    "folder": null,
+    "resource": null,
+    "version": null,
+    "qualified": false,
+    "message": null,
+    "shared_available": false,
+    "tools": {
+     "blastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastp": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": null,
+      "version": null,
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [],
+     "blastp": [],
+     "blastx": [],
+     "tblastn": [],
+     "tblastx": []
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "checking": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": false,
+   "blocked": "Checking BLAST+ executables.",
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "checking",
+    "source": "none",
+    "detail": "",
+    "folder": null,
+    "resource": null,
+    "version": null,
+    "qualified": false,
+    "message": null,
+    "shared_available": false,
+    "tools": {
+     "blastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastp": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": null,
+      "version": null,
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [],
+     "blastp": [],
+     "blastx": [],
+     "tblastn": [],
+     "tblastx": []
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": {
+    "id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "toolchain",
+    "stage": "Checking BLAST+ executables",
+    "started": "2026-11-25T18:03:58.002Z",
+    "elapsed": 0.42,
+    "cancelling": false,
+    "saved": []
+   },
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "ready": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [
+     "00000000-0000-4000-8000-000000000088"
+    ],
+    "recovery_diagnostics": [
+     "An interrupted export could not be removed. Check folder permissions and refresh Library."
+    ]
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "toolchain",
+    "status": "completed",
+    "message": "BLAST+ 2.17.0+ is ready.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 1.87,
+    "saved": [],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "missing": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": false,
+   "blocked": "BLAST+ was not found. Choose its bin folder.",
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "missing",
+    "source": "none",
+    "detail": "",
+    "folder": null,
+    "resource": null,
+    "version": null,
+    "qualified": false,
+    "message": "BLAST+ was not found. Choose its bin folder.",
+    "shared_available": false,
+    "tools": {
+     "blastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastp": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": null,
+      "version": null,
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [],
+     "blastp": [],
+     "blastx": [],
+     "tblastn": [],
+     "tblastx": []
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "problem": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": false,
+   "blocked": "7 of 8 BLAST+ tools are usable. blastdbcmd is missing or not executable in the selected BLAST+ folder.",
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "problem",
+    "source": "configured",
+    "detail": "Folder: /opt/blast/bin",
+    "folder": "/opt/blast/bin",
+    "resource": null,
+    "version": "2.16.0+",
+    "qualified": false,
+    "message": "7 of 8 BLAST+ tools are usable. blastdbcmd is missing or not executable in the selected BLAST+ folder.",
+    "shared_available": false,
+    "tools": {
+     "blastn": {
+      "path": "/opt/blast/bin/blastn",
+      "version": "blastn: 2.16.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/opt/blast/bin/blastp",
+      "version": "blastp: 2.16.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/opt/blast/bin/blastx",
+      "version": "blastx: 2.16.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/opt/blast/bin/tblastn",
+      "version": "tblastn: 2.16.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/opt/blast/bin/tblastx",
+      "version": "tblastx: 2.16.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/opt/blast/bin/makeblastdb",
+      "version": "makeblastdb: 2.16.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/opt/blast/bin/blast_formatter",
+      "version": "blast_formatter: 2.16.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": null,
+      "version": null,
+      "problem": "blastdbcmd is missing or not executable in the selected BLAST+ folder."
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "supervisor_missing": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": false,
+   "blocked": "Kblast's process supervisor is missing, so Local BLAST operations are disabled. Reinstall Kblast; in a development checkout run scripts/kblast/build-supervisor.py.",
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": false,
+    "message": "Kblast's process supervisor is missing, so Local BLAST operations are disabled. Reinstall Kblast; in a development checkout run scripts/kblast/build-supervisor.py."
+   },
+   "toolchain": {
+    "state": "unchecked",
+    "source": "none",
+    "detail": "",
+    "folder": null,
+    "resource": null,
+    "version": null,
+    "qualified": false,
+    "message": null,
+    "shared_available": false,
+    "tools": {
+     "blastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastp": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastn": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "tblastx": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": null,
+      "version": null,
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": null,
+      "version": null,
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [],
+     "blastp": [],
+     "blastx": [],
+     "tblastn": [],
+     "tblastx": []
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "browser_mode": {
+   "desktop": false,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "searching": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": {
+    "id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "stage": "Running blastp",
+    "started": "2026-11-25T18:04:05.123Z",
+    "elapsed": 3.21,
+    "cancelling": false,
+    "saved": [
+     {
+      "id": "5A7C9D21-0E44-4B7A-8C19-A2F3D4E5B6C7",
+      "name": "Unknown cluster proteins",
+      "role": "query"
+     }
+    ]
+   },
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "cancelling": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": {
+    "id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "stage": "Cancelling · waiting for owned processes to stop",
+    "started": "2026-11-25T18:04:05.123Z",
+    "elapsed": 5.02,
+    "cancelling": true,
+    "saved": []
+   },
+   "outcome": null,
+   "result": null,
+   "close_request": null
+  },
+  "result": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "status": "completed",
+    "message": "Search complete.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 4.197,
+    "saved": [],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": {
+    "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+    "program": "blastp",
+    "mode": "alignments",
+    "has_alignments": true,
+    "has_overview": false,
+    "query": {
+     "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+     "name": "Pasted input",
+     "role": "query",
+     "molecule": "protein",
+     "created": "2026-11-25T18:04:05.130Z",
+     "sequence_count": 10,
+     "total_length": 4120,
+     "sources": [
+      "Pasted input"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": null
+    },
+    "subject": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "role": "database",
+     "molecule": "protein",
+     "created": "2026-11-25T17:40:12.508Z",
+     "sequence_count": 46987,
+     "total_length": 28214530,
+     "sources": [
+      "example_proteins.fasta"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": "makeblastdb: 2.17.0+"
+    },
+    "query_count": 10,
+    "subject_count": 46987,
+    "hit_count": 1514,
+    "hsp_count": 2107,
+    "query_unit": "aa",
+    "subject_unit": "aa",
+    "query_step": 1,
+    "subject_step": 1,
+    "first_query": "kb1",
+    "pinned": [
+     "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    ],
+    "details": {
+     "program": "blastp",
+     "task": "blastp",
+     "version": "blastp: 2.17.0+",
+     "arguments": [
+      "-outfmt",
+      "11",
+      "-evalue",
+      "10",
+      "-max_target_seqs",
+      "500",
+      "-num_threads",
+      "1"
+     ],
+     "working_directory": "/Volumes/Lab/KBioSuite/Kblast/Local/Jobs/9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "formatter_arguments": [
+      "-outfmt",
+      "6 qseqid sseqid qlen slen bitscore score evalue pident length gaps qstart qend sstart send qframe sframe nident positive qseq sseq",
+      "-max_target_seqs",
+      "500"
+     ],
+     "query": {
+      "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+      "name": "Pasted input",
+      "role": "query",
+      "molecule": "protein",
+      "created": "2026-11-25T18:04:05.130Z",
+      "sequence_count": 10,
+      "total_length": 4120,
+      "sources": [
+       "Pasted input"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": null
+     },
+     "subject": {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database",
+      "molecule": "protein",
+      "created": "2026-11-25T17:40:12.508Z",
+      "sequence_count": 46987,
+      "total_length": 28214530,
+      "sources": [
+       "example_proteins.fasta"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": "makeblastdb: 2.17.0+"
+     },
+     "started": "2026-11-25T18:04:05.123Z",
+     "preparation_seconds": 0.041,
+     "engine_seconds": 3.412,
+     "formatting_seconds": 0.388,
+     "indexing_seconds": 0.301,
+     "first_table_seconds": 4.197,
+     "backend_warnings": []
+    }
+   },
+   "close_request": null
+  },
+  "csv_completed": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "status": "completed",
+    "message": "CSV complete · 1514 rows · engine 3.412 s. No interactive result was kept.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 4.197,
+    "saved": [
+     {
+      "id": "5A7C9D21-0E44-4B7A-8C19-A2F3D4E5B6C7",
+      "name": "Contigs",
+      "role": "query"
+     }
+    ],
+    "item": null,
+    "export": null,
+    "csv": {
+     "path": "/Volumes/Lab/exports/Kblast-local-blastx-2026-11-25.csv",
+     "name": "Kblast-local-blastx-2026-11-25.csv",
+     "rows": 1514,
+     "engine_seconds": 3.412,
+     "backend_warnings": []
+    },
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "failed": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "status": "failed",
+    "message": "Could not import cluster.gbk: Record TESTCLUSTER: CDS ABC_01234: No supplied translation and /transl_except prevents reliable derivation. Supply an annotated /translation or protein FASTA. No item was imported.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 0.12,
+    "saved": [],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "failed_with_details": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "status": "failed",
+    "message": "blastp failed (exit 1). BLAST Database error: No alias or index file found for protein database [subject-db/db] in search path",
+    "details": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp -query /Volumes/Lab/KBioSuite/Kblast/Local/Jobs/9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F/query/sequences.fa -db subject-db/db -outfmt 11",
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 0.31,
+    "saved": [],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "cancelled": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "search",
+    "status": "cancelled",
+    "message": "Search cancelled. Items already saved stay in the Library.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 6.4,
+    "saved": [
+     {
+      "id": "5A7C9D21-0E44-4B7A-8C19-A2F3D4E5B6C7",
+      "name": "Unknown cluster proteins",
+      "role": "query"
+     }
+    ],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "exporting": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": {
+    "id": "7F0E1D2C-3B4A-4958-A6B7-C8D9E0F1A2B3",
+    "kind": "export",
+    "stage": "Exporting CSV",
+    "started": "2026-11-25T18:10:00.000Z",
+    "elapsed": 0.2,
+    "cancelling": false,
+    "saved": []
+   },
+   "outcome": null,
+   "result": {
+    "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+    "program": "blastp",
+    "mode": "alignments",
+    "has_alignments": true,
+    "has_overview": false,
+    "query": {
+     "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+     "name": "Pasted input",
+     "role": "query",
+     "molecule": "protein",
+     "created": "2026-11-25T18:04:05.130Z",
+     "sequence_count": 10,
+     "total_length": 4120,
+     "sources": [
+      "Pasted input"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": null
+    },
+    "subject": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "role": "database",
+     "molecule": "protein",
+     "created": "2026-11-25T17:40:12.508Z",
+     "sequence_count": 46987,
+     "total_length": 28214530,
+     "sources": [
+      "example_proteins.fasta"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": "makeblastdb: 2.17.0+"
+    },
+    "query_count": 10,
+    "subject_count": 46987,
+    "hit_count": 1514,
+    "hsp_count": 2107,
+    "query_unit": "aa",
+    "subject_unit": "aa",
+    "query_step": 1,
+    "subject_step": 1,
+    "first_query": "kb1",
+    "pinned": [
+     "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    ],
+    "details": {
+     "program": "blastp",
+     "task": "blastp",
+     "version": "blastp: 2.17.0+",
+     "arguments": [
+      "-outfmt",
+      "11",
+      "-evalue",
+      "10",
+      "-max_target_seqs",
+      "500",
+      "-num_threads",
+      "1"
+     ],
+     "working_directory": "/Volumes/Lab/KBioSuite/Kblast/Local/Jobs/9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "formatter_arguments": [
+      "-outfmt",
+      "6 qseqid sseqid qlen slen bitscore score evalue pident length gaps qstart qend sstart send qframe sframe nident positive qseq sseq",
+      "-max_target_seqs",
+      "500"
+     ],
+     "query": {
+      "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+      "name": "Pasted input",
+      "role": "query",
+      "molecule": "protein",
+      "created": "2026-11-25T18:04:05.130Z",
+      "sequence_count": 10,
+      "total_length": 4120,
+      "sources": [
+       "Pasted input"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": null
+     },
+     "subject": {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database",
+      "molecule": "protein",
+      "created": "2026-11-25T17:40:12.508Z",
+      "sequence_count": 46987,
+      "total_length": 28214530,
+      "sources": [
+       "example_proteins.fasta"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": "makeblastdb: 2.17.0+"
+     },
+     "started": "2026-11-25T18:04:05.123Z",
+     "preparation_seconds": 0.041,
+     "engine_seconds": 3.412,
+     "formatting_seconds": 0.388,
+     "indexing_seconds": 0.301,
+     "first_table_seconds": 4.197,
+     "backend_warnings": []
+    }
+   },
+   "close_request": null
+  },
+  "export_completed": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "7F0E1D2C-3B4A-4958-A6B7-C8D9E0F1A2B3",
+    "kind": "export",
+    "status": "completed",
+    "message": "Export complete: hits.csv",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 0.6,
+    "saved": [],
+    "item": null,
+    "export": {
+     "path": "/Volumes/Lab/exports/hits.csv",
+     "name": "hits.csv",
+     "format": "csv"
+    },
+    "csv": null,
+    "preview": null
+   },
+   "result": {
+    "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+    "program": "blastp",
+    "mode": "alignments",
+    "has_alignments": true,
+    "has_overview": false,
+    "query": {
+     "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+     "name": "Pasted input",
+     "role": "query",
+     "molecule": "protein",
+     "created": "2026-11-25T18:04:05.130Z",
+     "sequence_count": 10,
+     "total_length": 4120,
+     "sources": [
+      "Pasted input"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": null
+    },
+    "subject": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "role": "database",
+     "molecule": "protein",
+     "created": "2026-11-25T17:40:12.508Z",
+     "sequence_count": 46987,
+     "total_length": 28214530,
+     "sources": [
+      "example_proteins.fasta"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": "makeblastdb: 2.17.0+"
+    },
+    "query_count": 10,
+    "subject_count": 46987,
+    "hit_count": 1514,
+    "hsp_count": 2107,
+    "query_unit": "aa",
+    "subject_unit": "aa",
+    "query_step": 1,
+    "subject_step": 1,
+    "first_query": "kb1",
+    "pinned": [
+     "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    ],
+    "details": {
+     "program": "blastp",
+     "task": "blastp",
+     "version": "blastp: 2.17.0+",
+     "arguments": [
+      "-outfmt",
+      "11",
+      "-evalue",
+      "10",
+      "-max_target_seqs",
+      "500",
+      "-num_threads",
+      "1"
+     ],
+     "working_directory": "/Volumes/Lab/KBioSuite/Kblast/Local/Jobs/9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "formatter_arguments": [
+      "-outfmt",
+      "6 qseqid sseqid qlen slen bitscore score evalue pident length gaps qstart qend sstart send qframe sframe nident positive qseq sseq",
+      "-max_target_seqs",
+      "500"
+     ],
+     "query": {
+      "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+      "name": "Pasted input",
+      "role": "query",
+      "molecule": "protein",
+      "created": "2026-11-25T18:04:05.130Z",
+      "sequence_count": 10,
+      "total_length": 4120,
+      "sources": [
+       "Pasted input"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": null
+     },
+     "subject": {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database",
+      "molecule": "protein",
+      "created": "2026-11-25T17:40:12.508Z",
+      "sequence_count": 46987,
+      "total_length": 28214530,
+      "sources": [
+       "example_proteins.fasta"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": "makeblastdb: 2.17.0+"
+     },
+     "started": "2026-11-25T18:04:05.123Z",
+     "preparation_seconds": 0.041,
+     "engine_seconds": 3.412,
+     "formatting_seconds": 0.388,
+     "indexing_seconds": 0.301,
+     "first_table_seconds": 4.197,
+     "backend_warnings": []
+    }
+   },
+   "close_request": null
+  },
+  "create_completed": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 8,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "create",
+    "status": "completed",
+    "message": "Saved Example proteins",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 41.3,
+    "saved": [
+     {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database"
+     }
+    ],
+    "item": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "role": "database"
+    },
+    "export": null,
+    "csv": null,
+    "preview": null
+   },
+   "result": null,
+   "close_request": null
+  },
+  "preview_completed": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+    "kind": "preview",
+    "status": "completed",
+    "message": "Name preview ready.",
+    "details": null,
+    "finished": "2026-11-25T18:04:09.320Z",
+    "elapsed": 0.08,
+    "saved": [],
+    "item": null,
+    "export": null,
+    "csv": null,
+    "preview": {
+     "names": [
+      "exampleB2 | polyketide synthase | ABC_01234",
+      "exampleB3 | ABC_01235",
+      "TESTCLUSTER:CDS3:complement(4401..5120)"
+     ]
+    }
+   },
+   "result": null,
+   "close_request": null
+  },
+  "close_requested": {
+   "desktop": true,
+   "cores": 12,
+   "can_run": true,
+   "blocked": null,
+   "library": {
+    "root": "/Volumes/Lab/KBioSuite/Kblast/Local",
+    "revision": 7,
+    "busy_workspaces": [],
+    "recovery_diagnostics": []
+   },
+   "supervisor": {
+    "available": true,
+    "message": null
+   },
+   "toolchain": {
+    "state": "ready",
+    "source": "shared",
+    "detail": "Shared Resources: kblast → blast@2.17.0+:0123456789abcdef",
+    "folder": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin",
+    "resource": "blast@2.17.0+:0123456789abcdef",
+    "version": "2.17.0+",
+    "qualified": true,
+    "message": null,
+    "shared_available": true,
+    "tools": {
+     "blastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastn",
+      "version": "blastn: 2.17.0+",
+      "problem": null
+     },
+     "blastp": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastp",
+      "version": "blastp: 2.17.0+",
+      "problem": null
+     },
+     "blastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastx",
+      "version": "blastx: 2.17.0+",
+      "problem": null
+     },
+     "tblastn": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastn",
+      "version": "tblastn: 2.17.0+",
+      "problem": null
+     },
+     "tblastx": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/tblastx",
+      "version": "tblastx: 2.17.0+",
+      "problem": null
+     },
+     "makeblastdb": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/makeblastdb",
+      "version": "makeblastdb: 2.17.0+",
+      "problem": null
+     },
+     "blast_formatter": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blast_formatter",
+      "version": "blast_formatter: 2.17.0+",
+      "problem": null
+     },
+     "blastdbcmd": {
+      "path": "/Volumes/Lab/KBioSuite/Resources/tools/blast/2.17.0+-0123456789abcdef/bin/blastdbcmd",
+      "version": "blastdbcmd: 2.17.0+",
+      "problem": null
+     }
+    },
+    "supported": {
+     "blastn": [
+      "num_threads",
+      "word_size",
+      "reward",
+      "penalty",
+      "perc_identity",
+      "gapopen",
+      "gapextend",
+      "dust",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "blastp": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "blastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ],
+     "tblastn": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "gapopen",
+      "gapextend",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc"
+     ],
+     "tblastx": [
+      "num_threads",
+      "word_size",
+      "matrix",
+      "seg",
+      "soft_masking",
+      "qcov_hsp_perc",
+      "strand"
+     ]
+    },
+    "tasks": {
+     "blastn": "megablast",
+     "blastp": "blastp",
+     "blastx": "blastx",
+     "tblastn": "tblastn",
+     "tblastx": "tblastx"
+    }
+   },
+   "operation": null,
+   "outcome": null,
+   "result": {
+    "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+    "program": "blastp",
+    "mode": "alignments",
+    "has_alignments": true,
+    "has_overview": false,
+    "query": {
+     "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+     "name": "Pasted input",
+     "role": "query",
+     "molecule": "protein",
+     "created": "2026-11-25T18:04:05.130Z",
+     "sequence_count": 10,
+     "total_length": 4120,
+     "sources": [
+      "Pasted input"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": null
+    },
+    "subject": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "role": "database",
+     "molecule": "protein",
+     "created": "2026-11-25T17:40:12.508Z",
+     "sequence_count": 46987,
+     "total_length": 28214530,
+     "sources": [
+      "example_proteins.fasta"
+     ],
+     "template": {
+      "fields": [
+       "gene",
+       "product",
+       "locus_tag"
+      ],
+      "delimiter": " | "
+     },
+     "database_version": "makeblastdb: 2.17.0+"
+    },
+    "query_count": 10,
+    "subject_count": 46987,
+    "hit_count": 1514,
+    "hsp_count": 2107,
+    "query_unit": "aa",
+    "subject_unit": "aa",
+    "query_step": 1,
+    "subject_step": 1,
+    "first_query": "kb1",
+    "pinned": [
+     "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    ],
+    "details": {
+     "program": "blastp",
+     "task": "blastp",
+     "version": "blastp: 2.17.0+",
+     "arguments": [
+      "-outfmt",
+      "11",
+      "-evalue",
+      "10",
+      "-max_target_seqs",
+      "500",
+      "-num_threads",
+      "1"
+     ],
+     "working_directory": "/Volumes/Lab/KBioSuite/Kblast/Local/Jobs/9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "formatter_arguments": [
+      "-outfmt",
+      "6 qseqid sseqid qlen slen bitscore score evalue pident length gaps qstart qend sstart send qframe sframe nident positive qseq sseq",
+      "-max_target_seqs",
+      "500"
+     ],
+     "query": {
+      "id": "C4D5E6F7-1A2B-4C3D-9E8F-7A6B5C4D3E2F",
+      "name": "Pasted input",
+      "role": "query",
+      "molecule": "protein",
+      "created": "2026-11-25T18:04:05.130Z",
+      "sequence_count": 10,
+      "total_length": 4120,
+      "sources": [
+       "Pasted input"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": null
+     },
+     "subject": {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database",
+      "molecule": "protein",
+      "created": "2026-11-25T17:40:12.508Z",
+      "sequence_count": 46987,
+      "total_length": 28214530,
+      "sources": [
+       "example_proteins.fasta"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": "makeblastdb: 2.17.0+"
+     },
+     "started": "2026-11-25T18:04:05.123Z",
+     "preparation_seconds": 0.041,
+     "engine_seconds": 3.412,
+     "formatting_seconds": 0.388,
+     "indexing_seconds": 0.301,
+     "first_table_seconds": 4.197,
+     "backend_warnings": []
+    }
+   },
+   "close_request": {
+    "reason": "result",
+    "ncbi_active": false
+   }
+  }
+ },
+ "requests": {
+  "search": {
+   "program": "blastp",
+   "query": {
+    "input": {
+     "kind": "paste",
+     "text": ">first query\nMTELDRAFAVPAPGT\n>no-hit control\nWWWWWWWWWWWW\n"
+    },
+    "template": {
+     "fields": [
+      "gene",
+      "product",
+      "locus_tag"
+     ],
+     "delimiter": " | "
+    },
+    "save": null
+   },
+   "subject": {
+    "input": {
+     "kind": "saved",
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    }
+   },
+   "settings": {
+    "evalue": "10",
+    "max_targets": 500,
+    "threads": 1,
+    "word_size": "",
+    "matrix": "",
+    "reward": "",
+    "penalty": "",
+    "gap_open": "",
+    "gap_extend": "",
+    "filtering": "default",
+    "soft_masking": "default",
+    "coverage": "",
+    "identity": "",
+    "strand": "both"
+   },
+   "mode": "alignments",
+   "discard_current": false
+  },
+  "search_replace_result": {
+   "program": "blastp",
+   "query": {
+    "input": {
+     "kind": "paste",
+     "text": "MKWA"
+    }
+   },
+   "subject": {
+    "input": {
+     "kind": "paste",
+     "text": "MKWA"
+    }
+   },
+   "discard_current": true,
+   "expected_result": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F"
+  },
+  "search_csv": {
+   "program": "blastx",
+   "query": {
+    "input": {
+     "kind": "files",
+     "paths": [
+      "/Volumes/Lab/inputs/contigs.fa",
+      "/Volumes/Lab/inputs/cluster.gbk"
+     ]
+    },
+    "save": {
+     "name": "Contigs",
+     "replacing": null
+    }
+   },
+   "subject": {
+    "input": {
+     "kind": "saved",
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+    }
+   },
+   "settings": {
+    "evalue": "1e-8",
+    "max_targets": 500,
+    "threads": 4,
+    "matrix": "BLOSUM62",
+    "strand": "plus",
+    "coverage": "50"
+   },
+   "mode": "csv",
+   "csv": {
+    "semantics": "hsps",
+    "fields": [
+     "query_name",
+     "query_id",
+     "subject_name",
+     "subject_id",
+     "hsp_bit_score",
+     "hsp_evalue",
+     "hsp_identity_percent",
+     "hsp_alignment_length",
+     "hsp_gaps",
+     "hsp_query_start",
+     "hsp_query_end",
+     "hsp_subject_start",
+     "hsp_subject_end",
+     "hsp_query_frame",
+     "hsp_subject_frame"
+    ]
+   },
+   "csv_destination": "/Volumes/Lab/exports/Kblast-local-blastx-2026-11-25.csv",
+   "discard_current": true
+  },
+  "library_create": {
+   "role": "database",
+   "molecule": "protein",
+   "input": {
+    "kind": "files",
+    "paths": [
+     "/Volumes/Lab/inputs/example_proteins.fasta"
+    ]
+   },
+   "template": {
+    "fields": [
+     "product",
+     "locus_tag"
+    ],
+    "delimiter": " / "
+   },
+   "save": {
+    "name": "Example proteins",
+    "replacing": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10"
+   }
+  },
+  "library_rename": {
+   "name": "Example proteins v2"
+  },
+  "preview_names": {
+   "molecule": "protein",
+   "input": {
+    "kind": "files",
+    "paths": [
+     "/Volumes/Lab/inputs/cluster.gbk"
+    ]
+   },
+   "template": {
+    "fields": [
+     "gene",
+     "locus_tag"
+    ],
+    "delimiter": " | "
+   }
+  },
+  "cancel": {
+   "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8"
+  },
+  "export_csv": {
+   "result": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+   "format": "csv",
+   "scope": {
+    "query_id": "kb1",
+    "filter": "synthase",
+    "selected": [
+     12,
+     3
+    ]
+   },
+   "options": {
+    "semantics": "hits",
+    "fields": [
+     "query_name",
+     "query_id",
+     "subject_name",
+     "subject_id",
+     "max_hsp_bit_score",
+     "min_hsp_evalue",
+     "reported_hsp_query_coverage_percent",
+     "best_hsp_identity_percent",
+     "best_hsp_alignment_length",
+     "best_hsp_gaps",
+     "hsp_count"
+    ]
+   },
+   "destination": "/Volumes/Lab/exports/hits.csv"
+  },
+  "export_xml": {
+   "result": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+   "format": "xml",
+   "scope": {
+    "query_id": null,
+    "filter": "",
+    "selected": null
+   },
+   "destination": "/Volumes/Lab/exports/report.xml"
+  },
+  "dismiss": {
+   "result": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F"
+  },
+  "preferences": {
+   "threads": 4,
+   "protein_template": {
+    "fields": [
+     "gene",
+     "product",
+     "locus_tag",
+     "protein_id"
+    ],
+    "delimiter": " | "
+   }
+  },
+  "toolchain_folder": {
+   "path": "/opt/blast/bin"
+  },
+  "toolchain_source": {
+   "source": "shared"
+  },
+  "pick_files": {
+   "role": "query"
+  },
+  "pick_files_paths": {
+   "role": "database",
+   "paths": [
+    "/Volumes/Lab/inputs/example_proteins.fasta"
+   ]
+  },
+  "pick_folder": {},
+  "pick_destination": {
+   "format": "csv",
+   "program": "blastx"
+  },
+  "pick_destination_path": {
+   "format": "html",
+   "path": "/Volumes/Lab/exports/report.html"
+  },
+  "reveal": {
+   "path": "/Volumes/Lab/exports/hits.csv"
+  },
+  "close_confirm": {
+   "confirm": true
+  },
+  "close_decline": {
+   "confirm": false
+  }
+ },
+ "responses": {
+  "started": {
+   "status": 202,
+   "body": {
+    "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8"
+   }
+  },
+  "invalid": {
+   "status": 400,
+   "body": {
+    "error": "Use a nonnegative finite E-value and positive target/thread counts."
+   }
+  },
+  "invalid_with_details": {
+   "status": 400,
+   "body": {
+    "error": "Saved item metadata is unreadable.",
+    "details": "ValueError('unsupported schema 2')"
+   }
+  },
+  "forbidden": {
+   "status": 403,
+   "body": {
+    "error": "Reload Kblast to reconnect to this local session."
+   }
+  },
+  "not_found": {
+   "status": 404,
+   "body": {
+    "error": "Saved item no longer exists. Choose another item."
+   }
+  },
+  "busy": {
+   "status": 409,
+   "body": {
+    "error": "Another Local BLAST operation is running. Wait for it or cancel it.",
+    "busy": {
+     "operation_id": "3E8A1B2C-7D6F-4A90-B1C2-D3E4F5A6B7C8",
+     "kind": "search",
+     "stage": "Running blastp"
+    }
+   }
+  },
+  "conflict": {
+   "status": 409,
+   "body": {
+    "error": "A saved item named “Example proteins” already exists. Choose Replace or another name.",
+    "conflict": {
+     "role": "database",
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins",
+     "in_use": false
+    }
+   }
+  },
+  "conflict_rename": {
+   "status": 409,
+   "body": {
+    "error": "That Library name is already used. Choose another name.",
+    "conflict": {
+     "role": "query",
+     "id": "5A7C9D21-0E44-4B7A-8C19-A2F3D4E5B6C7",
+     "name": "Unknown cluster proteins",
+     "in_use": false
+    }
+   }
+  },
+  "pinned": {
+   "status": 409,
+   "body": {
+    "error": "This saved item is used by the running operation or current result. Dismiss the result first.",
+    "pinned": {
+     "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+     "name": "Example proteins"
+    }
+   }
+  },
+  "holds_result_search": {
+   "status": 409,
+   "body": {
+    "error": "The current result and its unsaved inputs will be discarded. Export anything you want to keep first.",
+    "holds_result": {
+     "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "discardable": true
+    }
+   }
+  },
+  "holds_result_toolchain": {
+   "status": 409,
+   "body": {
+    "error": "Dismiss the current result before changing the BLAST+ used for its exports.",
+    "holds_result": {
+     "id": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+     "discardable": false
+    }
+   }
+  },
+  "expired": {
+   "status": 410,
+   "body": {
+    "error": "This result is no longer available. It was dismissed or replaced.",
+    "expired": {
+     "result": "9C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F"
+    }
+   }
+  },
+  "too_large": {
+   "status": 413,
+   "body": {
+    "error": "This input is larger than 64 MiB. Save it as a file and use Files."
+   }
+  },
+  "preferences": {
+   "status": 200,
+   "body": {
+    "threads": 1,
+    "protein_template": {
+     "fields": [
+      "gene",
+      "product",
+      "locus_tag"
+     ],
+     "delimiter": " | "
+    },
+    "nucleotide_template": {
+     "fields": [
+      "record name",
+      "description"
+     ],
+     "delimiter": " | "
+    }
+   }
+  },
+  "library": {
+   "status": 200,
+   "body": {
+    "revision": 7,
+    "items": [
+     {
+      "id": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+      "name": "Example proteins",
+      "role": "database",
+      "molecule": "protein",
+      "created": "2026-11-25T17:40:12.508Z",
+      "sequence_count": 46987,
+      "total_length": 28214530,
+      "sources": [
+       "example_proteins.fasta"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": "makeblastdb: 2.17.0+",
+      "bytes": 103219200,
+      "in_use": true,
+      "programs": [
+       "blastp",
+       "blastx"
+      ]
+     },
+     {
+      "id": "5A7C9D21-0E44-4B7A-8C19-A2F3D4E5B6C7",
+      "name": "Unknown cluster proteins",
+      "role": "query",
+      "molecule": "protein",
+      "created": "2026-11-25T17:52:03.114Z",
+      "sequence_count": 10,
+      "total_length": 4120,
+      "sources": [
+       "cluster.gbk"
+      ],
+      "template": {
+       "fields": [
+        "gene",
+        "product",
+        "locus_tag"
+       ],
+       "delimiter": " | "
+      },
+      "database_version": null,
+      "bytes": 126976,
+      "in_use": false,
+      "programs": [
+       "blastp",
+       "tblastn"
+      ]
+     }
+    ],
+    "totals": {
+     "query": {
+      "count": 1,
+      "bytes": 126976,
+      "accounted": true
+     },
+     "database": {
+      "count": 1,
+      "bytes": 103219200,
+      "accounted": true
+     }
+    }
+   }
+  },
+  "library_sequences": {
+   "status": 200,
+   "body": {
+    "item": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+    "rows": [
+     {
+      "id": "kb5021",
+      "ordinal": 5021,
+      "name": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+      "length": 415
+     },
+     {
+      "id": "kb5022",
+      "ordinal": 5022,
+      "name": "EXAMPLE0001.1|c1|4310-5200|-|EXPROT0002.1|hypothetical protein",
+      "length": 296
+     }
+    ],
+    "total": 2,
+    "offset": 0,
+    "limit": 100,
+    "filter": "EXAMPLE0001.1"
+   }
+  },
+  "library_sequence": {
+   "status": 200,
+   "body": {
+    "item": "0B6F2B0E-6D1C-4E5B-9E55-3C1B6D6A4F10",
+    "id": "kb5021",
+    "ordinal": 5021,
+    "name": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+    "length": 415,
+    "provenance": {
+     "source": "example_proteins.fasta",
+     "record": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide",
+     "qualifiers": {},
+     "recordFields": {},
+     "suppliedTranslation": false,
+     "originalHeader": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+     "processingNotes": [
+      "Removed 2 alignment gap characters (- or .)."
+     ]
+    },
+    "unit": "aa",
+    "residues": "MTELDRAFEAVPAGT",
+    "truncated": false
+   }
+  },
+  "result_queries": {
+   "status": 200,
+   "body": {
+    "rows": [
+     {
+      "id": "kb1",
+      "ordinal": 1,
+      "name": "exampleB2 | polyketide synthase | ABC_01234",
+      "length": 412,
+      "hit_count": 147
+     },
+     {
+      "id": "kb2",
+      "ordinal": 2,
+      "name": "no-hit control",
+      "length": 75,
+      "hit_count": 0
+     }
+    ],
+    "total": 10,
+    "offset": 0,
+    "limit": 200,
+    "filter": ""
+   }
+  },
+  "result_hits": {
+   "status": 200,
+   "body": {
+    "query": {
+     "id": "kb1",
+     "ordinal": 1,
+     "name": "exampleB2 | polyketide synthase | ABC_01234",
+     "length": 412
+    },
+    "rows": [
+     {
+      "id": 12,
+      "query_id": "kb1",
+      "subject_id": "kb5021",
+      "subject_name": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+      "max_bit_score": 812.0,
+      "min_evalue": 1e-180,
+      "coverage": 98.5,
+      "total_bit_score": 812.0,
+      "hsp_count": 1,
+      "best": {
+       "id": 31,
+       "query_id": "kb1",
+       "subject_id": "kb5021",
+       "query_length": 412,
+       "subject_length": 415,
+       "bit_score": 812.0,
+       "raw_score": 2097.0,
+       "evalue": 1e-180,
+       "identity": 96.2,
+       "length": 411,
+       "gaps": 0,
+       "query_start": 1,
+       "query_end": 411,
+       "subject_start": 5,
+       "subject_end": 415,
+       "query_frame": 0,
+       "subject_frame": 0,
+       "identities": 395,
+       "positives": 402
+      }
+     },
+     {
+      "id": 3,
+      "query_id": "kb1",
+      "subject_id": "kb7",
+      "subject_name": "EXAMPLE0003.2|c1|88-1254|-|EXPROT0003.1|<script>untrusted name</script>, \"quoted\"",
+      "max_bit_score": 61.2,
+      "min_evalue": 2.5e-09,
+      "coverage": 48.5,
+      "total_bit_score": 98.7,
+      "hsp_count": 2,
+      "best": {
+       "id": 40,
+       "query_id": "kb1",
+       "subject_id": "kb7",
+       "query_length": 412,
+       "subject_length": 388,
+       "bit_score": 61.2,
+       "raw_score": 147.0,
+       "evalue": 2.5e-09,
+       "identity": 31.4,
+       "length": 204,
+       "gaps": 12,
+       "query_start": 30,
+       "query_end": 229,
+       "subject_start": 11,
+       "subject_end": 206,
+       "query_frame": 0,
+       "subject_frame": 0,
+       "identities": 64,
+       "positives": 101
+      }
+     }
+    ],
+    "total": 147,
+    "offset": 0,
+    "limit": 50,
+    "sort": "score",
+    "filter": ""
+   }
+  },
+  "result_alignment": {
+   "status": 200,
+   "body": {
+    "hit": 12,
+    "hit_name": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+    "hsp_index": 0,
+    "hsp_count": 1,
+    "hsp": {
+     "id": 31,
+     "query_id": "kb1",
+     "subject_id": "kb5021",
+     "query_length": 412,
+     "subject_length": 415,
+     "bit_score": 812.0,
+     "raw_score": 2097.0,
+     "evalue": 1e-180,
+     "identity": 96.2,
+     "length": 411,
+     "gaps": 0,
+     "query_start": 1,
+     "query_end": 411,
+     "subject_start": 5,
+     "subject_end": 415,
+     "query_frame": 0,
+     "subject_frame": 0,
+     "identities": 395,
+     "positives": 402,
+     "query_sequence": "MTELDRAF-AVPAPGT",
+     "subject_sequence": "MTELDRAFEAVPA-GT"
+    },
+    "offset": 0,
+    "total_columns": 16,
+    "query_cursor": 1,
+    "subject_cursor": 5,
+    "query_step": 1,
+    "subject_step": 1
+   }
+  },
+  "result_subject": {
+   "status": 200,
+   "body": {
+    "hit": 12,
+    "query": {
+     "id": "kb1",
+     "ordinal": 1,
+     "name": "exampleB2 | polyketide synthase | ABC_01234",
+     "length": 412,
+     "provenance": {
+      "source": "cluster.gbk",
+      "record": "TESTCLUSTER",
+      "qualifiers": {
+       "gene": [
+        "exampleB2"
+       ],
+       "product": [
+        "polyketide synthase"
+       ],
+       "locus_tag": [
+        "ABC_01234"
+       ],
+       "translation": [
+        "MTELDRAF"
+       ]
+      },
+      "recordFields": {
+       "record name": "TESTCLUSTER",
+       "record identifier": "TEST001",
+       "accession": "TEST001",
+       "description": "Synthetic test record."
+      },
+      "suppliedTranslation": true,
+      "location": "complement(join(120..455,600..1499))"
+     }
+    },
+    "subject": {
+     "id": "kb5021",
+     "ordinal": 5021,
+     "name": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+     "length": 415,
+     "provenance": {
+      "source": "example_proteins.fasta",
+      "record": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide",
+      "qualifiers": {},
+      "recordFields": {},
+      "suppliedTranslation": false,
+      "originalHeader": "EXAMPLE0001.1|c1|1-4200|+|EXPROT0001.1|polyketide synthase",
+      "processingNotes": [
+       "Removed 2 alignment gap characters (- or .)."
+      ]
+     }
+    },
+    "query_molecule": "protein",
+    "subject_molecule": "protein"
+   }
+  },
+  "result_sequence": {
+   "status": 200,
+   "body": {
+    "role": "query",
+    "id": "kb1",
+    "ordinal": 1,
+    "name": "exampleB2 | polyketide synthase | ABC_01234",
+    "length": 412,
+    "provenance": {
+     "source": "cluster.gbk",
+     "record": "TESTCLUSTER",
+     "qualifiers": {
+      "gene": [
+       "exampleB2"
+      ],
+      "product": [
+       "polyketide synthase"
+      ],
+      "locus_tag": [
+       "ABC_01234"
+      ],
+      "translation": [
+       "MTELDRAF"
+      ]
+     },
+     "recordFields": {
+      "record name": "TESTCLUSTER",
+      "record identifier": "TEST001",
+      "accession": "TEST001",
+      "description": "Synthetic test record."
+     },
+     "suppliedTranslation": true,
+     "location": "complement(join(120..455,600..1499))"
+    },
+    "unit": "aa",
+    "residues": "MTELDRAFAVPAPGT",
+    "truncated": false
+   }
+  },
+  "cancel": {
+   "status": 200,
+   "body": {
+    "cancelling": true
+   }
+  },
+  "cancel_idle": {
+   "status": 200,
+   "body": {
+    "cancelling": false
+   }
+  },
+  "pick_files": {
+   "status": 200,
+   "body": {
+    "files": [
+     {
+      "path": "/Volumes/Lab/inputs/contigs.fa",
+      "name": "contigs.fa",
+      "bytes": 48213
+     },
+     {
+      "path": "/Volumes/Lab/inputs/cluster.gbk",
+      "name": "cluster.gbk",
+      "bytes": 181234
+     }
+    ]
+   }
+  },
+  "pick_cancelled": {
+   "status": 200,
+   "body": {
+    "cancelled": true
+   }
+  },
+  "pick_folder": {
+   "status": 200,
+   "body": {
+    "path": "/opt/blast/bin"
+   }
+  },
+  "pick_destination": {
+   "status": 200,
+   "body": {
+    "path": "/Volumes/Lab/exports/Kblast-local-blastx-2026-11-25.csv",
+    "name": "Kblast-local-blastx-2026-11-25.csv",
+    "exists": false
+   }
+  },
+  "no_dialog": {
+   "status": 400,
+   "body": {
+    "error": "File dialogs are available only in the Kblast window. Enter an absolute path instead."
+   }
+  },
+  "reveal": {
+   "status": 200,
+   "body": {
+    "ok": true
+   }
+  },
+  "reveal_refused": {
+   "status": 400,
+   "body": {
+    "error": "Kblast can reveal only the Library folder and files exported in this session."
+   }
+  },
+  "close_declined": {
+   "status": 200,
+   "body": {
+    "closing": false
+   }
+  },
+  "close_confirmed": {
+   "status": 200,
+   "body": {
+    "closing": true
+   }
+  }
+ }
+}

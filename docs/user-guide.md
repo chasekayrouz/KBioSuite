@@ -1,10 +1,11 @@
 # KBioSuite user guide
 
-This guide walks through each app step by step. To install KBioSuite and set up
-Kannotate and Kmatch, follow the [README](../README.md#installation).
+This guide walks through each app step by step. For installation and first-time
+setup, follow the [README](../README.md#installation).
 
 - [Before you start](#before-you-start)
 - [Find genomic neighborhoods: Kblast](#find-genomic-neighborhoods-kblast)
+- [Search your own sequences with Kblast](#search-your-own-sequences-with-kblast)
 - [Annotate proteins: Kannotate](#annotate-proteins-kannotate)
 - [Compare gene clusters: Kstack](#compare-gene-clusters-kstack)
 - [Predict a structure and find structural homologs: Kmatch](#predict-a-structure-and-find-structural-homologs-kmatch)
@@ -23,7 +24,8 @@ automatically.
 
 | App | Reads | Writes |
 | --- | --- | --- |
-| Kblast | A protein sequence or one-record FASTA | GenBank contexts, hit FASTA, tables and provenance |
+| Kblast, NCBI Neighborhood Search | A protein sequence or one-record FASTA | GenBank contexts, hit FASTA, tables and provenance |
+| Kblast, Local BLAST Search | FASTA or GenBank files, pasted sequences or saved inputs | Hit and alignment tables, reports, subject FASTA and overview figures |
 | Kannotate | Protein FASTA and GenBank files | Annotated GenBank copies and CSV tables |
 | Kstack | GenBank files, one record each | A portable HTML project, SVG figures and protein FASTA |
 | Kmatch | A protein sequence or one-record FASTA, optionally an A3M alignment | Predicted structures, homolog tables and superposed 3D alignments |
@@ -33,7 +35,8 @@ the apps, so updating the apps keeps it:
 
 | Location | Contents |
 | --- | --- |
-| `~/Library/Application Support/KBioSuite/Kblast/runs/` | Saved Kblast runs |
+| `~/Library/Application Support/KBioSuite/Kblast/runs/` | Saved Kblast NCBI runs |
+| `~/Library/Application Support/KBioSuite/Kblast/Local/` | Kblast's Local Library, preferences and temporary jobs. Set `KBLAST_LOCAL_HOME` to use another location. |
 | `~/Library/Application Support/KBioSuite/Kannotate/` | Kannotate databases, Quick Search cache and checkpoints |
 | `~/Library/Application Support/KBioSuite/Kmatch/` | Kmatch engines, models, PDB100 database, settings and runs |
 | `~/Library/Caches/KBioSuite/Kmatch/` | Kmatch sequence alignments and downloaded public PDB data |
@@ -45,8 +48,9 @@ described in `src/kbiosuite/resource_guide.md` in the source code.
 
 ## Find genomic neighborhoods: Kblast
 
-Kblast searches one protein against NCBI's nr protein database with BLASTP, finds
-every genome location that encodes each hit and downloads the surrounding region.
+**NCBI Neighborhood Search** opens by default. It searches one protein against
+NCBI's nr protein database with BLASTP, finds the reported genome locations for
+each hit and downloads the surrounding regions.
 
 ### Run a search
 
@@ -151,6 +155,108 @@ chmod 600 ~/.ncbi/api_key
 
 Kblast never writes the key into runs, exports or logs; the app only shows whether a
 key is configured. Restart Kblast after changing these files.
+
+## Search your own sequences with Kblast
+
+Choose **Local BLAST Search** to compare queries against a subject collection on
+your Mac. Opening this workspace checks BLAST+ for the first time. The two
+workspaces keep separate inputs and results. You can switch between them while
+a search runs. Local searches run offline with network access denied to BLAST+
+and usage reporting off. [BLAST+ setup](../README.md#kblast)
+
+### Run a local search
+
+1. In **Search**, choose the program for your query and subject. For example,
+   choose `blastp` for proteins against proteins, or `blastx` for a nucleotide
+   query translated against proteins. The program sets the molecule on each
+   input card. [Program and GenBank input table](kblast/methods.md#local-blast-search)
+2. Choose an input method independently for **Query** and **Subject database**.
+   Under **Files**, click **Choose files…** for one or more whole FASTA or GenBank
+   files. All records on a side form one collection. **Paste** accepts multi-record
+   FASTA or a single raw sequence, named `unnamed`. Use a file for GenBank or
+   for large inputs. Requests containing pasted text have a 64 MiB limit.
+   **Saved** selects one compatible Library item for that side.
+3. For GenBank files, expand **GenBank sequence names** to choose fields, change
+   their order or delimiter, and **Preview names**. The preview stops after
+   three names or 8 MiB of input. An import reads the whole input. To reuse a
+   collection, check **Save in Saved Queries** or **Save in Saved Databases**
+   and enter a name.
+4. Set the **E-value**, **Maximum targets per query** and **Threads**. The initial
+   values are 10, 500 and 1. Set your preferred thread count in **Settings**.
+   **Advanced engine settings** shows the installed program's supported controls
+   for scoring, filtering and strand. Blank optional fields use its defaults.
+   **Reset to defaults** restores the search settings.
+5. Choose an output mode, then click **Run** for the selected program. The
+   status bar shows the current stage and elapsed time. **Cancel** stops the
+   operation, including an import, database build or export. Any input already
+   saved successfully stays in the Library.
+
+| Output | What you can do |
+| --- | --- |
+| **Table only** | Browse and export subject hits. |
+| **Table + alignments** (default) | Open individual alignments from the hit table. |
+| **Table + alignments + overview** | Also see where the hits align along the selected query and export the graph. |
+| **CSV-only** | Before running, choose summary or alignment rows, the fields and their order, then **Choose CSV destination…**. This writes one file with no interactive result. A successful search with zero hits writes the column headers. |
+
+### Read and export a local result
+
+In **Results**, choose a query, including one with zero hits. Each table row is
+one matching subject. Click a hit to read its individual local alignments (HSPs)
+when the mode includes them. Check a hit and choose **Inspect source** for its
+original name and annotations. **Run details** gives the BLAST+ version, task,
+parameters, input counts, stage timings and BLAST+ messages. CSV-only searches
+show dismissible messages on the **Search** tab. A title advisory means BLAST+
+found text resembling a sequence at the end of a header. The selector shows
+up to 200 queries per page, the table up to 50 hits, and the alignment viewer
+up to 600 columns of one HSP at a time. Paging and filtering only change
+what you see.
+
+Click **Export…** and choose a format. For scoped formats choose **Current
+query** or **All queries**. Add **Only selected hits** or **Apply subject filter**
+to narrow the export. Every matching hit in that scope is included across pages.
+
+| Format | What the file contains |
+| --- | --- |
+| CSV or TSV | One row per query–subject hit or per HSP, grouped by query in input order. Both default field lists put the local ID after each name so you can distinguish duplicate names. Choose and reorder the fields. |
+| Offline HTML report | The table and any alignments or overview requested for the run. Open the file in a browser without Kblast. |
+| Full-length subject FASTA | Each matching subject once per local ID, with its full header. Joined descriptions appear as ␁ on screen. Copy FASTA and FASTA export keep the original Ctrl-A separator. A nucleotide database gives full nucleotide records, including for translated searches. |
+| Graphical overview SVG | All HSP spans in scope, grouped by query. Available in overview mode. |
+| Standard BLAST XML or raw BLAST pairwise text | The complete recorded run across all queries, in every interactive mode. These two formats ignore filters and selections. |
+
+Export what you want to keep before choosing **Dismiss…**, confirming a new
+search or closing Kblast. After you confirm **Replace result**, the current result
+stays available while Kblast imports the inputs and prepares the database.
+If preparation fails or you cancel during preparation, you can return to that
+result. Kblast discards it when the new search is ready to run. Kblast holds
+one Local result at a time and keeps no Local search history. Switching tabs
+or inspecting the Library preserves the result. [Local hit metrics, coordinates and file semantics](kblast/methods.md#local-hits-and-alignments)
+
+### Reuse a query collection or database
+
+Open **Library** and click **Create item…** to save inputs without running a
+search. Choose Query or Database, choose protein or nucleotide,
+and import files or paste sequences. A Saved Query keeps the working sequences,
+full names and provenance. A Saved Database also keeps the BLAST index files
+and compressed copies of its annotated GenBank sources. Both remain usable if
+you move or remove the original input files.
+
+Select an item to see its source files, creation date, molecule type, sequence
+and residue counts, compatible programs and disk use. **Refresh** measures
+storage and retries cleanup after an interrupted operation. If cleanup needs
+attention, the Library identifies the affected path. Correct the reported
+problem and click **Refresh**. Other available items remain usable.
+Select a sequence to read its provenance or **Copy full sequence** as FASTA.
+**Use in Search** fills the matching input card and switches to a compatible
+program when needed.
+
+**Rename…** changes the Library label. A name is unique within Saved Queries
+or Saved Databases. Capitalization and surrounding whitespace do not distinguish
+names. When a save collides, choose **Replace** or **Choose another
+name**. **Rebuild database** recreates the BLAST index from the retained
+sequences. **Delete…** removes the saved item after confirmation. A current
+result holds its saved inputs in use. Export and dismiss it to allow replacement,
+rebuild or deletion. You can rename an item after a run and the current result
+keeps its captured name.
 
 ## Annotate proteins: Kannotate
 
@@ -420,7 +526,8 @@ Run them from the `KBioSuite` folder:
 
 ```sh
 uv run kblast                                   # Kblast desktop app
-uv run kblast --data-dir /path/to/runs          # open another run store
+uv run kblast --data-dir /path/to/runs          # open another NCBI run store
+uv run kblast --local-dir /path/to/Local        # use another Local BLAST Library
 uv run kannotate status
 uv run kannotate setup
 uv run kannotate annotate proteins.faa cluster.gbk -o results/
@@ -475,9 +582,27 @@ error in the ligand section.** RCSB changed its certificate authority in Novembe
 2026 and those versions can't verify it. Update to 0.6.2 or later. Details that were
 already saved on your Mac still appear.
 
-**A Kblast search waits for a long time.** NCBI queues scripted searches behind
+**A Kblast NCBI search waits for a long time.** NCBI queues scripted searches behind
 interactive ones. Keep waiting, cancel and resume later, or
 [use an existing NCBI search](#use-an-existing-ncbi-search).
+
+**Local BLAST cannot find BLAST+ or reports mixed versions.** Open **Settings**
+and check the status of each executable. Choose the `bin` folder from one
+complete BLAST+ installation, then **Check again**. If a shared Resources record
+is broken, repair the registration or explicitly select a folder or automatic
+discovery. A current result must be dismissed before changing its BLAST+ tools.
+
+**A Local import fails.** The error identifies the file, record or CDS when
+available. Use **Copy details** to keep the message. Check the molecule shown
+on that input card. An invalid nucleotide in nucleotide FASTA, an empty protein
+prefix or a CDS that cannot be translated stops the whole collection. For a CDS
+outside the supported annotation subset, supply a curated translation or
+protein FASTA. [Import rules](kblast/methods.md#local-fasta-and-genbank-import)
+
+**A saved database cannot be searched or rebuilt.** If Kblast reports missing
+or unusable indexes, select the item in **Library** and use **Rebuild database**.
+If the item is in use, first let the operation finish, export any result you
+need and dismiss it. Rebuilding needs working BLAST+ and the retained sequences.
 
 **An app doesn't appear in Spotlight.** Open the KBioSuite folder in Applications in
 Finder and double-click the app. Spotlight may need a few minutes to find newly
@@ -485,9 +610,12 @@ installed apps.
 
 ## Limitations
 
-- **Kblast** depends on NCBI's live databases and queues: later searches can return
+- **Kblast NCBI Neighborhood Search** depends on NCBI's live databases and queues: later searches can return
   different hits, and NCBI's links between proteins and genomes can be incomplete.
   It does not remove duplicates, filter by taxonomy or predict clusters.
+- **Kblast Local BLAST Search** uses a light appearance and imports whole files
+  through **Choose files…**. Drag-and-drop, externally prebuilt BLAST databases,
+  remote BLAST and task presets are unavailable in this workspace.
 - **Kannotate** annotates existing protein-coding genes only. Products are
   family-level hypotheses from Pfam and CDD, not experimental validation. The
   multi-domain rules are provisional.

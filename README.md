@@ -2,13 +2,13 @@
 
 [![Kstack compares six gene clusters. Kblast shows gene neighborhoods and Local BLAST hits. Kannotate maps protein domains. Kmatch displays a predicted structure and its PDB matches.](docs/showcase.png)](https://github.com/chasekayrouz/KBioSuite)
 
-Protein bioinformatics tools for Macs with Apple silicon. KBioSuite finds the genomic
-neighborhoods of a protein's relatives, annotates protein domains, compares gene
-clusters and predicts a protein's structure to search for structural relatives.
+Bioinformatics tools for Macs with Apple silicon. KBioSuite searches local sequences,
+finds the genomic neighborhoods of a protein's relatives, annotates protein domains,
+compares gene clusters and predicts a protein's structure to search for structural relatives.
 
 | App | What it does |
 | --- | --- |
-| **Kblast** | Searches a protein against NCBI's nr database with BLASTP and retrieves the genomic neighborhood of every hit |
+| **Kblast** | Retrieves genomic neighborhoods of NCBI nr protein hits, or searches your own FASTA and GenBank sequences offline with BLAST+ |
 | **Kannotate** | Annotates proteins and GenBank genes with Pfam and CDD domains, entirely on your Mac |
 | **Kstack** | Compares and draws gene clusters from GenBank files; saves portable HTML projects and SVG figures |
 | **Kmatch** | Predicts one protein's structure on your Mac and searches it against the PDB for structural homologs |
@@ -27,7 +27,7 @@ the apps automatically.
 - macOS 26 or later.
 - About 300 MB for the apps. Kannotate and Kmatch also need large reference data,
   downloaded when you set them up (see [First-time setup](#first-time-setup)).
-- An internet connection for Kblast searches and for setup downloads.
+- An internet connection for Kblast's NCBI searches and for setup downloads.
 
 ## Installation
 
@@ -52,13 +52,13 @@ asks you to move the KBioSuite folder to Applications first.
 
 ## First-time setup
 
-Kblast and Kstack are ready to use. Kannotate and Kmatch need tools and reference
-data that you install once. Opening an app never installs tools or databases;
-their downloads start only through explicit setup actions.
+Kblast's NCBI workspace and Kstack are ready to use. Kblast's Local workspace needs
+BLAST+. Kannotate and Kmatch need tools and reference data that you install once.
+Opening an app never installs tools or databases.
 
 | App | Before first use | Download | Disk space |
 | --- | --- | --- | --- |
-| Kblast | Nothing (an NCBI contact email is recommended) | None | Saved runs only |
+| Kblast | NCBI searches need no setup. Local searches need BLAST+ | None from Kblast | Saved NCBI runs, Local Library and temporary search files |
 | Kstack | Nothing | None | None |
 | Kannotate | Install HMMER and BLAST+, then set up the databases | About 2.2 GB | About 9 GB (12 GiB free during setup) |
 | Kmatch | Install Apple's Command Line Tools, then set up Boltz-2, Foldseek and PDB100 | About 9 GB | About 18 GB (allow 25 GB during setup) |
@@ -121,10 +121,26 @@ and Kmatch doesn't offer AlphaFold 3 as a predictor. See
 
 ### Kblast
 
-No setup is needed. Enter an email address in **NCBI contact email** so NCBI can
-contact you if your searches cause a problem. An optional NCBI API key speeds up
-the retrieval of genomic records; see the
-[user guide](docs/user-guide.md#ncbi-contact-email-and-api-key).
+Kblast opens in **NCBI Neighborhood Search**. Enter an email address in **NCBI
+contact email** so NCBI can contact you about your searches. An optional NCBI API
+key speeds up genomic record retrieval. [NCBI contact settings](docs/user-guide.md#ncbi-contact-email-and-api-key)
+
+For **Local BLAST Search**, use NCBI BLAST+ 2.15.0 or later. The release tested
+on Apple silicon is 2.17.0+. If you use Homebrew, you can install BLAST+ with
+`brew install blast`. Kblast never installs or updates it. Open **Local BLAST
+Search** to check your installation. The five search programs (`blastn`,
+`blastp`, `blastx`, `tblastn`, `tblastx`) and three utilities (`makeblastdb`,
+`blast_formatter`, `blastdbcmd`) must share one folder and version. Settings
+labels other compatible builds *not qualified*.
+
+Kblast first uses the folder you chose in **Settings**, then a registered
+`kblast` shared Resources record if enabled. With neither, it searches the app's
+`PATH`, then `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/local/ncbi/blast/bin`.
+If your chosen folder or registered record is unusable, Settings shows the problem.
+Use **Choose BLAST+ folder…** on the setup card or in **Settings** to select the
+installation's `bin` folder. In Settings, **Search PATH and standard folders**
+returns to discovery. The two workspaces
+share no queries, databases or results. [Run a local search](docs/user-guide.md#search-your-own-sequences-with-kblast)
 
 ## Update
 
@@ -138,9 +154,10 @@ the apps.
 Delete these items in Finder (press **Cmd+Shift+G** to type a path):
 
 - `/Applications/KBioSuite` (or `~/Applications/KBioSuite`): the apps.
-- `~/Library/Application Support/KBioSuite`: saved Kblast runs; Kannotate databases,
-  search cache and checkpoints; Kmatch engines, models, PDB100 database and runs; and
-  a shared Resources library, if you set one up. This folder can be very large.
+- `~/Library/Application Support/KBioSuite` contains saved Kblast NCBI runs and
+  the Local Library under `Kblast/Local/`. It also holds Kannotate databases,
+  search caches and checkpoints, Kmatch engines, models, PDB100 and runs, and any
+  shared Resources library you set up. This folder can be very large.
 - `~/Library/Caches/KBioSuite`: Kmatch's sequence alignments and downloaded public PDB
   data.
 - Items whose names start with `org.kbiosuite.` in `~/Library/Preferences`,
@@ -150,8 +167,10 @@ Delete these items in Finder (press **Cmd+Shift+G** to type a path):
 
 Kmatch's Boltz-2 setup uses uv, which keeps Python 3.12 in `~/.local/share/uv/python`
 and downloaded packages in `~/.cache/uv`. Delete those two folders only if you don't
-use uv for anything else. If you installed HMMER and BLAST+ only for Kannotate, run
-`brew uninstall hmmer blast`.
+use uv for anything else. If you set `KBLAST_LOCAL_HOME`, your Local Library is at
+that location. Removing it deletes your saved queries and databases. Keep any
+exported results you need. Remove Homebrew tools with `brew uninstall hmmer` or
+`brew uninstall blast` only if no other app or workflow uses them.
 
 ## Build from source
 
@@ -220,7 +239,7 @@ native tests use XCTest, which the Command Line Tools don't include.
 To update, run `git pull` and then `./scripts/build-install.sh` again. The builder
 installs only from a clean checkout of `main` and refuses to replace a newer
 installed version with an older one. `src/kbiosuite/version.py` is the sole suite
-version source: **0.6.2**.
+version source: **0.7.0**.
 
 A source build also gives command-line versions of the tools (`uv run kblast`,
 `uv run kannotate`, `uv run kstack`, `uv run kmatch`); see the
@@ -235,14 +254,18 @@ saved HTML projects.
 
 ## Privacy
 
-Kannotate and Kstack keep your sequences on your Mac. Kblast's purpose is an NCBI
-search, so it sends your protein to NCBI. Kmatch folds and searches on your Mac and
-sends your sequence elsewhere only if you choose a network alignment. No app sends
+Kannotate, Kstack and Kblast's Local workspace keep your sequences on your Mac.
+Kblast's NCBI workspace sends your protein to NCBI. Kmatch folds and searches
+on your Mac and sends your sequence elsewhere only if you choose a network
+alignment. No app sends
 analytics or usage statistics, and the launcher never connects to the internet.
 
 **Kblast**
 
-- **Run search** sends your protein sequence to NCBI BLAST (`blast.ncbi.nlm.nih.gov`).
+- **Local BLAST Search** runs BLAST+ with network access denied and usage reporting
+  off. No Local query, subject or result leaves the Mac.
+- In **NCBI Neighborhood Search**, **Run search** sends your protein sequence to
+  NCBI BLAST (`blast.ncbi.nlm.nih.gov`).
 - It then requests records for the hits from NCBI E-utilities
   (`eutils.ncbi.nlm.nih.gov`). Your contact email goes with every NCBI request; an API
   key, if configured, goes only to E-utilities.

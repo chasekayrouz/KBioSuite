@@ -42,6 +42,14 @@ def test_source_floor_agrees_and_package_above_floor_is_rejected(tmp_path, monke
         checker.check_floor()
 
 
+def test_stale_supervisor_source_target_is_rejected(tmp_path, monkeypatch):
+    recipe = tmp_path / "build-helper.py"
+    recipe.write_text('def command(output): return ["clang", "-target", "arm64-apple-macos11.0"]')
+    monkeypatch.setattr(checker, "SUPERVISOR_BUILD", recipe)
+    with pytest.raises(AssertionError, match="supervisor compiler target"):
+        checker.check_floor()
+
+
 def suite(directory):
     for name in checker.APPS:
         contents = directory / f"{name}.app/Contents"
@@ -52,7 +60,8 @@ def suite(directory):
 
 def test_bundle_metadata_must_carry_floor_and_copyright(tmp_path):
     directory = suite(tmp_path / "apps")
-    checker.check_floor(directory)
+    with pytest.raises(AssertionError, match="Kblast supervisor must be a thin arm64 Mach-O"):
+        checker.check_floor(directory)
     plist = directory / "Kstack.app/Contents/Info.plist"
     info = plistlib.loads(plist.read_bytes())
     plist.write_bytes(plistlib.dumps({**info, "LSMinimumSystemVersion": "14.0"}))
@@ -71,6 +80,14 @@ def test_bundled_binary_above_floor_is_rejected(tmp_path):
     directory = suite(tmp_path / "apps")
     source = tmp_path / "main.c"
     source.write_text("int main(void) { return 0; }\n")
+    helper = directory / "Kblast.app" / checker.KBLAST_SUPERVISOR
+    helper.parent.mkdir()
+    for target in ("11.0", FLOOR):
+        subprocess.run(["cc", "-target", f"arm64-apple-macos{target}", str(source),
+                        "-o", str(helper)], check=True, capture_output=True)
+        if target != FLOOR:
+            with pytest.raises(AssertionError, match="Kblast supervisor must target macOS"):
+                checker.check_floor(directory)
     binary = directory / "Kmatch.app/Contents/MacOS/Kmatch"
     binary.parent.mkdir()
     for target, accepted in ((FLOOR, True), (f"{int(FLOOR.split('.')[0]) + 1}.0", False)):

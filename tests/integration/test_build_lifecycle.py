@@ -161,6 +161,10 @@ def bundle(directory):
         }))
         (contents / "Resources/Notices").mkdir(parents=True)
         (contents / "Resources/Notices/LICENSE").write_text("MIT fixture")
+    supervisor = directory / "Kblast.app" / builder.KBLAST_SUPERVISOR
+    supervisor.parent.mkdir()
+    supervisor.write_text("fixture")
+    supervisor.chmod(0o755)
     contents = directory / "Kmatch.app/Contents"
     for relative in builder.KMATCH_RESOURCES:
         path = contents / "Resources/kmatch" / relative
@@ -190,6 +194,8 @@ def stamp_source(directory, source):
 
 @pytest.mark.parametrize("problem, error", [
     (None, None),
+    ("no-supervisor", "Missing executable Kblast supervisor"),
+    ("non-executable", "Missing executable Kblast supervisor"),
     ("missing", "Missing Kmatch bundle resource: pymol_runner.py"),
     ("external", "external bundle resource"),
     ("manifest", "Bundled mmseqs does not match installation manifest"),
@@ -214,7 +220,12 @@ def test_validate_requires_frozen_resources_and_recorded_tools(
     manifest = directory / builder.MANIFEST
     package = directory / "Kmatch.app/Contents/Resources/kmatch"
     framework = directory / "Kmatch.app/Contents/Frameworks/kmatch"
-    if problem == "missing":
+    supervisor = directory / "Kblast.app" / builder.KBLAST_SUPERVISOR
+    if problem == "no-supervisor":
+        supervisor.unlink()
+    elif problem == "non-executable":
+        supervisor.chmod(0o644)
+    elif problem == "missing":
         (package / "pymol_runner.py").unlink()
     elif problem == "external":
         shutil.move(package, tmp_path / "kmatch")
@@ -391,6 +402,7 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
     (root / "licenses/inventory.json").write_text(json.dumps(inventory))
 
     frozen_args, compiled = {}, []
+    supervisor_steps = []
 
     def run(*args):
         if "PyInstaller" in args:
@@ -405,6 +417,15 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
                 (frozen / "Contents").mkdir()
         elif args[0] == "/usr/bin/ditto":
             shutil.copytree(args[1], args[2])
+        elif args[:2] == (builder.sys.executable, root / builder.SUPERVISOR_BUILD):
+            supervisor = args[-1]
+            assert args[2:-1] == ("--force", "--output")
+            assert supervisor.relative_to(supervisor.parents[2]) == Path(builder.KBLAST_SUPERVISOR)
+            assert supervisor.parents[2].name == "Kblast.app"
+            assert supervisor.parents[1].is_dir()
+            supervisor.parent.mkdir()
+            supervisor.write_text("compiled")
+            supervisor_steps.append("compile")
         elif args[0] == "swiftc":
             compiled.append(args)
         elif args[0] == "swift" and str(args[1]).endswith("create-icons.swift"):
@@ -412,6 +433,12 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
             for name in builder.APPS:
                 (args[2] / f"{name}.icns").write_bytes(b"icon")
         elif args[0] == "codesign":
+            if args[-1].name == "kblast-supervisor":
+                assert args[:-1] == ("codesign", "--force", "--sign", "-")
+                supervisor_steps.append("sign helper")
+                return
+            if args[-1].name == "Kblast.app":
+                supervisor_steps.append("sign app")
             info = plistlib.loads((args[-1] / "Contents/Info.plist").read_bytes())
             assert info["KBioSuiteSourceCommit"] == source["commit"]
             assert info["KBioSuiteSourceDirty"] is False
@@ -422,8 +449,18 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
 
     monkeypatch.setattr(builder, "run", run)
     # This fixture mocks the compiler/freezer; separate native gate tests use real binaries.
-    monkeypatch.setattr(builder, "native_source_index", lambda *args, **kwargs: {})
-    monkeypatch.setattr(builder, "audit_native_inventory", lambda *args: None)
+    def index(root, inventory, *, suite_binaries, exact_runtime):
+        assert {p.name for p in suite_binaries} == {"KBioSuite", "Kstack", "kblast-supervisor"}
+        supervisor_steps.append("index")
+        return suite_binaries
+
+    def audit(app, binaries):
+        if app.name == "Kblast.app":
+            assert app / builder.KBLAST_SUPERVISOR in binaries
+            supervisor_steps.append("audit")
+
+    monkeypatch.setattr(builder, "native_source_index", index)
+    monkeypatch.setattr(builder, "audit_native_inventory", audit)
     output = builder.build()
     manifest = json.loads((output / builder.MANIFEST).read_text())
     assert manifest["source"] == source and manifest["apps"] == builder.APPS
@@ -432,6 +469,10 @@ def test_build_keeps_signed_source_provenance_and_removes_intermediate_apps(tmp_
     assert (root / "build.noindex/latest").resolve() == output
     assert {p.name for p in output.parent.iterdir()} == {"apps", ".kbiosuite-build.json"}
     assert set(frozen_args) == {"Kblast", "Kannotate", "Kmatch", "KBioRuntime"}
+    assert supervisor_steps == ["compile", "index", "audit", "sign helper", "sign app"]
+    kblast = frozen_args["Kblast"]
+    assert kblast[kblast.index("--collect-data") + 1] == "kblast"
+    assert kblast[kblast.index("--collect-submodules") + 1] == "kblast.local"
     kmatch = frozen_args["Kmatch"]
     assert "--windowed" in kmatch and "webview.platforms.cocoa" in kmatch
     assert kmatch[kmatch.index("--collect-data") + 1] == "kmatch"
@@ -565,6 +606,7 @@ def git(root, *args):
 def test_source_identity_fingerprints_bundled_notice_sources(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     files = [
+        "apps/kblast-supervisor/main.c", builder.SUPERVISOR_BUILD,
         "src/kbiosuite/version.py", "licenses/README.md", "licenses/LICENSE.boltz",
         "docs/kmatch/af3.md", "docs/kstack/LICENSE.biopython.rst",
         "docs/kstack/LICENSE.mmseqs.md", "docs/kmatch/architecture.md", "notes.md",

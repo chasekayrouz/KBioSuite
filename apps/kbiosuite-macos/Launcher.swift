@@ -13,7 +13,7 @@ struct KBioSuiteLauncher: App {
 
 struct LauncherView: View {
     @State private var error: String?
-    let tools = [("Kblast", "Protein to genomic contexts", "magnifyingglass"),
+    let tools = [("Kblast", "NCBI neighborhoods · local BLAST", "magnifyingglass"),
                  ("Kannotate", "Local Pfam and CDD annotation", "text.badge.checkmark"),
                  ("Kstack", "Gene cluster comparison and editing", "rectangle.stack"),
                  ("Kmatch", "Protein structure prediction and structural homologs", "cube.transparent")]

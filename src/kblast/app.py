@@ -3,7 +3,9 @@
 import argparse
 import io
 import json
+import os
 import secrets
+import subprocess
 import threading
 import time
 import webbrowser
@@ -12,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_file
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from kbiosuite.desktop import loopback_server
 
@@ -19,17 +22,36 @@ from . import __version__
 from .config import Config
 from .export import export_bundle
 from .lifecycle import validate_rid
+from .local.models import PASTE_REQUEST_BYTES
+from .local.routes import PASTE_ROUTES, URL_PREFIX, blueprint
+from .local.session import LocalSession
 from .preview import context_preview
 from .service import RunManager
+from .storage import atomic_write
 
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(manager: RunManager, desktop_api=None) -> Flask:
+def create_app(
+    manager: RunManager, desktop_api=None, *, local_session=None, local_dir=None
+) -> Flask:
     app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
     app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
     token = secrets.token_urlsafe(32)
     app.config["KBLAST_TOKEN"] = token
+
+    if local_session is None:
+        root = (
+            local_dir
+            or os.environ.get("KBLAST_LOCAL_HOME")
+            or manager.config.data_dir.parent / "Local"
+        )
+        local_session = LocalSession(
+            root, desktop=desktop_api is not None, allow_unavailable=True, defer_recovery=True
+        )
+    app.extensions["kblast_local"] = local_session
+    app.register_blueprint(blueprint(local_session, desktop_api))
+    paste_paths = {f"{URL_PREFIX}/{name}" for name in PASTE_ROUTES}
 
     @app.before_request
     def local_only():
@@ -42,6 +64,22 @@ def create_app(manager: RunManager, desktop_api=None) -> Flask:
             origin = request.headers.get("Origin")
             if origin and origin != request.host_url.rstrip("/"):
                 return jsonify(error="Cross-origin requests are disabled."), 403
+
+        if request.method == "POST" and request.path in paste_paths:
+            request.max_content_length = PASTE_REQUEST_BYTES
+        if (
+            request.content_length is not None
+            and request.content_length > request.max_content_length
+        ):
+            raise RequestEntityTooLarge()
+
+    @app.errorhandler(413)
+    def too_large(_):
+        if request.max_content_length == PASTE_REQUEST_BYTES:
+            return jsonify(
+                error="This input is larger than 64 MiB. Save it as a file and use Files."
+            ), 413
+        return jsonify(error="This request exceeds the 2 MiB size limit."), 413
 
     @app.after_request
     def headers(response):
@@ -170,11 +208,46 @@ def create_app(manager: RunManager, desktop_api=None) -> Flask:
 class DesktopApi:
     def __init__(self, manager: RunManager):
         self._manager, self._window = manager, None
+        self._dialog_lock = threading.Lock()
+
+    def _dialog(self, *args, **kwargs):
+        # Cocoa uses one return slot per window for every kind of modal file dialog.
+        with self._dialog_lock:
+            return self._window.create_file_dialog(*args, **kwargs)
+
+    def pick_files(self):
+        import webview
+
+        paths = self._dialog(webview.FileDialog.OPEN, allow_multiple=True)
+        return list(paths) if paths else None
+
+    def pick_folder(self):
+        import webview
+
+        paths = self._dialog(webview.FileDialog.FOLDER)
+        return paths[0] if paths else None
+
+    def pick_destination(self, suggested_name):
+        import webview
+
+        paths = self._dialog(webview.FileDialog.SAVE, save_filename=suggested_name)
+        # Cocoa returns one filename for SAVE and a tuple for OPEN/FOLDER.
+        if isinstance(paths, str):
+            return paths
+        return paths[0] if paths else None
+
+    def reveal(self, path):
+        shown = subprocess.run(["/usr/bin/open", "-R", path], capture_output=True)
+        if shown.returncode:
+            raise ValueError("Finder could not reveal this item.")
+
+    def close_window(self):
+        threading.Thread(target=self._window.destroy, name="kblast-close", daemon=True).start()
 
     def export(self, run_id, selected=None):
         import webview
 
-        folders = self._window.create_file_dialog(webview.FileDialog.FOLDER)
+        folders = self._dialog(webview.FileDialog.FOLDER)
         if not folders:
             return {"cancelled": True}
         try:
@@ -218,8 +291,6 @@ class InstanceLock:
 
 def qualify_rid(window, manager, rid, output):
     """Opt-in fixed public-query gate through the installed native GUI controls."""
-    from .storage import atomic_write
-
     query = (STATIC / "example.fasta").read_text()
     before = {r["id"] for r in manager.store.list_runs()}
     window.run_js(
@@ -288,9 +359,20 @@ def qualify_rid(window, manager, rid, output):
     return evidence
 
 
+def closing_handler(local, manager):
+    def closing():
+        if local.request_close(manager.is_active()):
+            return False
+        local.shutdown()
+        manager.shutdown()
+        return True
+
+    return closing
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description=f"Kblast {__version__} · protein-to-genomic neighborhoods"
+        description=f"Kblast {__version__} · NCBI Neighborhood Search and Local BLAST Search"
     )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
@@ -300,13 +382,20 @@ def main():
         "--no-open", action="store_true", help="Start browser server without opening a browser"
     )
     parser.add_argument(
-        "--port", type=int,
+        "--port",
+        type=int,
         help="Loopback port (default: free port for desktop, 8765 for --browser; 0 selects free)",
     )
     parser.add_argument(
-        "--data-dir", type=Path, help="Local run store (default suite Kblast run store)"
+        "--data-dir", type=Path, help="NCBI Neighborhood Search run store"
     )
+    parser.add_argument("--local-dir", type=Path, help="Root of the Local BLAST Library")
     parser.add_argument("--smoke-dir", type=Path)
+    parser.add_argument(
+        "--local-smoke", nargs="?", const="workflow",
+        choices=("workflow", "ready", "close", "interrupt"),
+        help="Exercise the native Local workspace (default: workflow)",
+    )
     parser.add_argument(
         "--qualify-rid",
         help="Opt-in installed GUI qualification: browser RID for public CAC44203.1, no submission",
@@ -315,6 +404,19 @@ def main():
         "--check-eutils", action="store_true", help="Opt-in harmless EInfo in desktop smoke"
     )
     args = parser.parse_args()
+    if args.local_smoke:
+        if args.browser or not args.smoke_dir:
+            parser.error("--local-smoke requires a native window and --smoke-dir")
+        # Installed smoke always has its own Library; never adopt the normal user root.
+        args.local_dir = args.local_dir or args.smoke_dir / "Local"
+        args.data_dir = args.data_dir or args.smoke_dir / "runs"
+        real_root = Config().data_dir.parent / "Local"
+        if args.local_dir.resolve().is_relative_to(real_root.resolve()) or (
+            args.local_dir.resolve()
+            == Path(os.environ.get("KBLAST_LOCAL_HOME", real_root)).resolve()
+            and not args.local_dir.resolve().is_relative_to(args.smoke_dir.resolve())
+        ):
+            parser.error("--local-smoke needs an isolated --local-dir")
     if args.qualify_rid:
         if not args.smoke_dir or args.browser:
             parser.error("--qualify-rid requires native --smoke-dir and the public CAC44203.1 RID")
@@ -334,7 +436,14 @@ def main():
             parser.exit(1, "Desktop dependency missing. Run uv sync, or use --browser.\n")
         desktop_api = DesktopApi(manager)
     port = args.port if args.port is not None else (8765 if args.browser else 0)
-    server = loopback_server(create_app(manager, desktop_api), port)
+    local_dir = args.local_dir or os.environ.get("KBLAST_LOCAL_HOME")
+    if local_dir is None and args.smoke_dir:
+        local_dir = args.smoke_dir / "Local"
+    if local_dir is None and args.data_dir:
+        local_dir = Config().data_dir.parent / "Local"
+    application = create_app(manager, desktop_api, local_dir=local_dir)
+    local = application.extensions["kblast_local"]
+    server = loopback_server(application, port)
     url = f"http://127.0.0.1:{server.server_port}"
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
@@ -346,7 +455,7 @@ def main():
             server_thread.join()
         else:
             desktop_api._window = webview.create_window(
-                f"Kblast {__version__} · Gene neighborhoods",
+                f"Kblast {__version__}",
                 url,
                 width=1360,
                 height=900,
@@ -354,7 +463,7 @@ def main():
                 background_color="#f4f6f5",
                 text_select=True,
             )
-            desktop_api._window.events.closing += manager.shutdown
+            desktop_api._window.events.closing += closing_handler(local, manager)
 
             def smoke():
                 if not args.smoke_dir:
@@ -386,6 +495,13 @@ def main():
                             desktop_api._window, manager, args.qualify_rid, args.smoke_dir
                         )
                         report["ok"] = report["rid_import"]["status"] == "passed"
+                    if args.local_smoke and report["ok"]:
+                        from .local.smoke import run_local_smoke
+
+                        report["local_blast"] = run_local_smoke(
+                            desktop_api, local, args.smoke_dir, args.local_smoke
+                        )
+                        report["ok"] = report["local_blast"]["ok"]
                     if args.check_eutils:
                         from .network import RateLimiter, Transport
 
@@ -413,14 +529,18 @@ def main():
                         }
                         report["ok"] = report["ok"] and report["eutils_check"]["ok"]
                 except Exception as exc:
-                    report["error"] = str(exc)
+                    report.update(ok=False, error=str(exc))
                 args.smoke_dir.mkdir(parents=True, exist_ok=True)
-                (args.smoke_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+                path = args.smoke_dir / "report.json"
+                atomic_write(path, json.dumps(report, indent=2) + "\n")
+                if args.local_smoke == "close" and report["ok"]:
+                    desktop_api._window.run_js("document.querySelector('#lb-close-confirm').click()")
 
             webview.start(func=smoke, debug=False)
     except KeyboardInterrupt:
         pass
     finally:
+        local.shutdown()
         manager.shutdown()
         server.shutdown()
         server.server_close()

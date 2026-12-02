@@ -7,7 +7,11 @@
   <title>Kblast · Gene neighborhoods</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23146c60'/%3E%3Cpath d='M6 10h15l5 4-5 4H6z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/local.css">
   <script src="/static/app.js" defer></script>
+  <script src="/static/workspace.js" defer></script>
+  <script src="/static/local-model.js" defer></script>
+  <script src="/static/local.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -15,9 +19,14 @@
       <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10"/><path d="M7 10h15l6 5-6 5H7z"/><path class="second" d="M29 24H16l-5 4 5 4h13z"/></svg>
       <span>Kblast</span><span class="version">__VERSION__</span><span class="header-divider"></span><span class="workflow-name">Gene neighborhoods</span>
     </div>
-    <div class="header-actions"><span id="key-status" class="connection"><i></i> Local workspace</span><button id="history-button" class="quiet">Saved runs <span aria-hidden="true">↗</span></button></div>
+    <div class="header-actions"><span id="key-status" class="connection"><i></i> Local workspace</span><button id="history-button" class="quiet">Saved runs <span aria-hidden="true">↗</span></button><button id="lb-tool-chip" class="connection lb-chip" data-workspace-only="local" title="Open Local BLAST settings" hidden><i></i><span id="lb-tool-chip-text">Local BLAST</span></button><button id="lb-settings-button" class="quiet" data-workspace-only="local" hidden>Settings</button></div>
   </header>
+  <nav class="workspace-tabs" role="tablist" aria-label="Workspace">
+    <button id="workspace-tab-ncbi" role="tab" aria-selected="true" aria-controls="ncbi-workspace" data-workspace="ncbi">NCBI Neighborhood Search<i class="tab-activity" role="img" aria-label="NCBI search running" hidden></i></button>
+    <button id="workspace-tab-local" role="tab" aria-selected="false" aria-controls="local-workspace" data-workspace="local" tabindex="-1">Local BLAST Search<i class="tab-activity" role="img" aria-label="Local operation running" hidden></i></button>
+  </nav>
   <main>
+    <section id="ncbi-workspace" role="tabpanel" aria-labelledby="workspace-tab-ncbi">
     <div class="page-heading"><div><div class="eyebrow">PROTEIN → GENOMIC CONTEXT</div><h1>Retrieve the neighborhood.</h1><p>Search NR, expand every occurrence, and inspect the annotated context.</p></div><div class="local-label"><span class="local-dot"></span> Runs &amp; results stay on this computer</div></div>
     <div class="workspace">
       <aside class="input-column">
@@ -52,9 +61,119 @@
         <p class="results-footnote">Exports include individual &amp; multi-record GenBank, protein FASTA, metadata TSV, and provenance.</p>
       </section>
     </div>
+    </section>
+    <section id="local-workspace" class="lb" role="tabpanel" aria-labelledby="workspace-tab-local" hidden>
+      <div class="lb-bar">
+        <div class="lb-bar-inner">
+          <nav class="tabs lb-subnav" role="tablist" aria-label="Local BLAST views"><button id="lb-tab-search" role="tab" aria-selected="true" aria-controls="lb-panel-search" data-view="search">Search</button><button id="lb-tab-results" role="tab" aria-selected="false" aria-controls="lb-panel-results" data-view="results" tabindex="-1" disabled>Results <span id="lb-tab-results-count" class="tab-count" hidden></span></button><button id="lb-tab-library" role="tab" aria-selected="false" aria-controls="lb-panel-library" data-view="library" tabindex="-1">Library</button></nav>
+          <div id="lb-status" class="lb-status"><span id="lb-status-text" class="lb-status-text" role="status" aria-live="polite">Local BLAST Search</span><span id="lb-status-elapsed" class="mono subtle" hidden></span><span id="lb-status-saved" class="lb-saved" hidden></span><button id="lb-reveal" class="text-button" hidden>Show in Finder</button><button id="lb-cancel" class="secondary" title="Cancel the running operation (⌘.)" hidden>Cancel</button></div>
+        </div>
+        <div id="lb-progress" class="progress-line" hidden><i></i></div>
+      </div>
+      <div id="lb-alert" class="notice error lb-alert" role="alert" hidden><div class="lb-alert-line"><p id="lb-alert-message"></p><button id="lb-alert-copy" class="text-button">Copy details</button><button id="lb-alert-close" class="text-button secondary-text" aria-label="Dismiss this message">Dismiss</button></div><details id="lb-alert-details" hidden><summary>Technical details</summary><pre id="lb-alert-details-text" class="lb-pre" tabindex="0"></pre></details></div>
+      <div id="lb-notice" class="notice warning lb-alert" role="status" hidden><div class="lb-alert-line"><p id="lb-notice-text"></p><button id="lb-notice-close" class="text-button secondary-text" aria-label="Dismiss this notice">Dismiss</button></div></div>
+      <p id="lb-announce" class="sr-only" role="status" aria-live="polite"></p>
+
+      <section id="lb-panel-search" role="tabpanel" aria-labelledby="lb-tab-search">
+        <div id="lb-csv-messages" class="notice warning lb-alert-line" hidden><p id="lb-csv-messages-text" role="status"></p><button id="lb-csv-messages-close" class="text-button secondary-text" aria-label="Dismiss CSV search messages">Dismiss</button></div>
+        <div class="page-heading"><div><div class="eyebrow">LOCAL SEQUENCES → BLAST+</div><h1>Search your own sequences.</h1><p>Query and subject stay on this Mac. Save reusable inputs and export the results you need.</p></div><div class="local-label"><span class="local-dot"></span> Runs offline on this Mac</div></div>
+        <section id="lb-setup" class="card lb-card lb-setup" aria-labelledby="lb-setup-title" hidden><h2 id="lb-setup-title">BLAST+ is needed for Local BLAST Search</h2><p id="lb-setup-text"></p><p id="lb-setup-help" class="field-help"></p><div class="lb-actions"><button id="lb-setup-check" class="primary lb-compact">Check again</button><button id="lb-setup-folder" class="secondary">Choose BLAST+ folder…</button><button id="lb-setup-settings" class="text-button">Open Settings</button></div><p class="field-help">NCBI Neighborhood Search does not use BLAST+ and is not affected.</p></section>
+        <fieldset id="lb-form" class="lb-form">
+          <legend class="sr-only">Local BLAST search setup</legend>
+          <section class="card lb-card"><div class="card-heading"><h2 id="lb-program-title">Program</h2></div><div id="lb-programs" class="lb-segmented" role="radiogroup" aria-labelledby="lb-program-title"></div><p id="lb-program-caption" class="field-help"></p></section>
+          <div class="lb-input-grid"><section id="lb-query-card" class="card lb-card lb-input-card" aria-label="Query"></section><section id="lb-subject-card" class="card lb-card lb-input-card" aria-label="Subject database"></section></div>
+          <section class="card lb-card"><div class="card-heading"><h2>Search settings</h2><button id="lb-reset-settings" class="text-button" type="button">Reset to defaults</button></div>
+            <div class="lb-settings-grid"><div><label for="lb-evalue">E-value</label><input id="lb-evalue" inputmode="decimal" autocomplete="off" spellcheck="false" value="10"></div><div><label for="lb-max-targets">Maximum targets per query</label><input id="lb-max-targets" type="number" min="1" step="1" value="500"></div><div id="lb-threads-field"><label for="lb-threads">Threads</label><div class="unit-input"><input id="lb-threads" type="number" min="1" step="1" value="1"><span id="lb-cores"></span></div></div></div>
+            <details id="lb-advanced" class="lb-details"><summary>Advanced engine settings</summary><div id="lb-advanced-fields" class="lb-settings-grid lb-advanced-grid"></div><p id="lb-advanced-empty" class="field-help" hidden>Advanced settings are listed after BLAST+ has been checked.</p></details>
+            <p class="field-help">Blank fields use the installed program's defaults. Only options the installed program supports are shown.</p></section>
+          <section class="card lb-card"><div class="card-heading"><h2 id="lb-mode-title">Output</h2></div><div id="lb-modes" class="lb-mode-options" role="radiogroup" aria-labelledby="lb-mode-title"></div>
+            <div id="lb-csv-options" class="lb-csv-options" hidden><p class="field-help">CSV-only writes one file and keeps no interactive result.</p><div id="lb-csv-editor"></div><div class="lb-destination"><button id="lb-csv-destination-button" class="secondary" type="button">Choose CSV destination…</button><span id="lb-csv-destination-path" class="mono lb-path">Choose a file before running.</span></div><div id="lb-csv-typed" class="lb-typed" hidden><label for="lb-csv-typed-path">CSV destination (absolute path)</label><div class="lb-inline"><input id="lb-csv-typed-path" autocomplete="off" spellcheck="false" placeholder="/Volumes/Lab/exports/hits.csv"><button id="lb-csv-typed-apply" class="secondary" type="button">Use this path</button></div></div><p id="lb-csv-warning" class="notice warning" hidden></p></div>
+            <p id="lb-mode-note" class="field-help">Results stay until you dismiss them, run another search or close Kblast. No search history is kept.</p></section>
+          <div class="lb-run-bar"><div id="lb-run-error" class="notice error" role="alert" hidden></div>
+          <div class="lb-run-row"><p id="lb-offline-note" class="send-note">Runs locally with BLAST+. Nothing leaves this Mac.</p><p id="lb-run-hint" class="field-help" hidden></p><span class="subtle">⌘ Return</span><button id="lb-run" class="primary run-button lb-run" type="button"><span id="lb-run-label">Run blastp</span> <span aria-hidden="true">→</span></button></div></div>
+        </fieldset>
+      </section>
+
+      <section id="lb-panel-results" role="tabpanel" aria-labelledby="lb-tab-results" hidden>
+        <div class="results-top"><div><h2>Results</h2><p id="lb-result-summary"></p></div><div class="lb-actions"><button id="lb-run-details" class="secondary">Run details</button><button id="lb-dismiss" class="secondary">Dismiss…</button><button id="lb-export" class="primary lb-compact">Export…</button></div></div>
+        <div class="counts-row"><div><span id="lb-count-queries">—</span><label>queries</label></div><b>→</b><div><span id="lb-count-hits">—</span><label>subject hits</label></div><b>→</b><div><span id="lb-count-hsps">—</span><label>HSPs</label></div></div>
+        <div id="lb-results-error" class="notice error" role="alert" hidden></div>
+        <div class="card lb-results-card"><div class="lb-results-layout">
+          <aside class="lb-query-list" aria-label="Queries"><label for="lb-query-filter">Queries</label><input id="lb-query-filter" type="search" autocomplete="off" spellcheck="false" placeholder="Filter query names"><div id="lb-queries" class="lb-queries" role="listbox" aria-label="Queries" tabindex="0"></div><label class="lb-compact-queries" for="lb-query-compact">Current query</label><select class="lb-compact-queries" id="lb-query-compact"></select><div class="lb-pager"><span id="lb-queries-range" class="subtle"></span><button id="lb-queries-previous" class="quiet" disabled>← Previous 200</button><button id="lb-queries-next" class="quiet" disabled>Next 200 →</button></div></aside>
+          <div class="lb-hits">
+            <div class="lb-query-heading"><div><h3 id="lb-result-query-name">Choose a query</h3><p id="lb-result-query-length" class="field-help"></p></div><button id="lb-copy-query" class="secondary" disabled>Copy query FASTA</button></div>
+            <div class="lb-hit-toolbar"><label class="sr-only" for="lb-hit-filter">Filter subject names or IDs</label><input id="lb-hit-filter" type="search" autocomplete="off" spellcheck="false" placeholder="Filter subject names or IDs"><button id="lb-hit-filter-apply" class="secondary">Apply</button><span id="lb-filter-chip" class="lb-filter-chip" hidden><span id="lb-filter-chip-text"></span><button id="lb-filter-clear" class="text-button" aria-label="Clear the subject filter">×</button></span><span class="lb-spacer"></span><span id="lb-selection-count" class="subtle">0 selected</span><button id="lb-inspect" class="secondary" disabled>Inspect source</button><button id="lb-clear-selection" class="text-button" disabled>Clear selection</button></div>
+            <section id="lb-overview" class="lb-overview" aria-labelledby="lb-overview-title" hidden><h3 id="lb-overview-title">Query overview</h3><p id="lb-overview-note" class="field-help"></p><div id="lb-score-legend" class="legend lb-score-legend"></div><div id="lb-overview-plot" class="lb-overview-plot"></div></section>
+            <div id="lb-hits-content"></div>
+            <div class="table-note lb-table-foot"><span id="lb-hits-range"></span><span class="lb-spacer"></span><button id="lb-hits-previous" class="quiet" disabled>← Previous</button><button id="lb-hits-next" class="quiet" disabled>Next →</button></div>
+            <p id="lb-metric-note" class="table-note"></p>
+            <section id="lb-alignment" class="lb-alignment" aria-labelledby="lb-alignment-title" hidden><h3 id="lb-alignment-title" tabindex="-1"></h3><p id="lb-alignment-stats" class="field-help"></p><div class="lb-alignment-toolbar"><button id="lb-hsp-previous" class="secondary">← Previous HSP</button><button id="lb-hsp-next" class="secondary">Next HSP →</button><span id="lb-alignment-columns" class="subtle"></span><button id="lb-columns-previous" class="secondary">← Previous segment</button><button id="lb-columns-next" class="secondary">Next segment →</button><button id="lb-copy-alignment" class="text-button">Copy alignment</button></div><div id="lb-alignment-error" class="notice error" role="alert" hidden></div><pre id="lb-alignment-text" class="lb-pre lb-alignment-text" tabindex="0" aria-label="Query and subject alignment"></pre></section>
+          </div>
+        </div></div>
+        <p class="results-footnote">This result is kept until you dismiss it, run another search or close Kblast. Export what you want to keep.</p>
+      </section>
+
+      <section id="lb-panel-library" role="tabpanel" aria-labelledby="lb-tab-library" hidden>
+        <div class="results-top"><div><h2>Library</h2><p>Only the inputs you explicitly save.</p></div><div class="lb-actions"><button id="lb-library-refresh" class="secondary">Refresh</button><button id="lb-library-create" class="primary lb-compact">Create item…</button></div></div>
+        <div id="lb-item-messages" class="notice warning lb-alert-line" hidden><p id="lb-item-messages-text" role="status"></p><button id="lb-item-messages-close" class="text-button secondary-text" aria-label="Dismiss Library item messages">Dismiss</button></div>
+        <div id="lb-library-recovery" class="notice warning lb-diagnostics" role="status" hidden></div>
+        <div id="lb-library-totals" class="lb-totals"></div>
+        <div id="lb-library-error" class="notice error" role="alert" hidden></div>
+        <div class="card lb-library-card"><div id="lb-library-empty"></div><div id="lb-library-layout" class="lb-library-layout" hidden>
+          <div id="lb-library-list" class="lb-library-list" aria-label="Saved items"></div>
+          <div class="lb-inspector">
+            <div id="lb-item-none" class="loading">Select an item to inspect its sequences and annotations.</div>
+            <div id="lb-item" hidden>
+              <h3 id="lb-item-name" class="lb-selectable"></h3><dl id="lb-item-facts" class="lb-facts"></dl>
+              <div class="lb-actions"><button id="lb-item-use" class="secondary">Use in Search</button><button id="lb-item-rename" class="secondary">Rename…</button><button id="lb-item-rebuild" class="secondary">Rebuild database</button><button id="lb-item-delete" class="secondary lb-danger">Delete…</button></div>
+              <p id="lb-item-use-note" class="field-help" hidden></p><p id="lb-item-lock" class="lb-lock-note" hidden>In use by the current result. Dismiss it before deleting, replacing or rebuilding this item.</p>
+              <div class="input-divider"></div>
+              <div class="lb-sequence-heading"><h3>Sequences</h3><span id="lb-seq-range" class="subtle"></span><span class="lb-spacer"></span><button id="lb-seq-previous" class="quiet" disabled>← Previous</button><button id="lb-seq-next" class="quiet" disabled>Next →</button></div>
+              <label class="sr-only" for="lb-seq-filter">Filter sequence names</label><input id="lb-seq-filter" type="search" autocomplete="off" spellcheck="false" placeholder="Filter sequence names">
+              <div id="lb-seq-error" class="notice error" role="alert" hidden></div>
+              <div id="lb-sequences" class="lb-sequences"></div>
+              <section id="lb-sequence" class="lb-sequence" aria-labelledby="lb-sequence-name" hidden><div class="lb-sequence-heading"><div><h3 id="lb-sequence-name" class="lb-selectable"></h3><p id="lb-sequence-meta" class="field-help"></p></div><span class="lb-spacer"></span><button id="lb-sequence-copy" class="secondary">Copy full sequence</button></div><pre id="lb-sequence-residues" class="lb-pre lb-sequence-preview" tabindex="0" aria-label="Sequence preview"></pre><p id="lb-sequence-truncated" class="field-help" hidden></p><dl id="lb-sequence-facts" class="lb-facts"></dl></section>
+            </div>
+          </div>
+        </div></div>
+      </section>
+    </section>
   </main>
   <div id="toast" role="status" hidden></div>
   <dialog id="history-dialog"><div class="dialog-heading"><div><h2>Saved runs</h2><p>Local checkpoints, ready to inspect or resume.</p></div><button id="close-history" class="quiet" aria-label="Close saved runs">×</button></div><div id="history-content"></div><p id="data-directory" class="mono subtle"></p></dialog>
   <dialog id="rid-dialog"><div class="dialog-heading"><div><h2 id="rid-dialog-title">Use existing NCBI RID</h2><p id="rid-dialog-scope"></p></div><button id="close-rid" class="quiet" aria-label="Close RID import">×</button></div><form id="rid-form"><label for="existing-rid">NCBI RID</label><input id="existing-rid" required pattern="[A-Z0-9][A-Z0-9\-]{5,63}" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Paste the RID from NCBI"><label for="rid-source">Result source</label><select id="rid-source"><option value="browser">NCBI browser search</option><option value="external">Other external NCBI search</option></select><p class="field-help">Use a single protein query against true <strong>nr</strong>. Kblast checks the returned program, database, length and available aligned query residues before processing hits. XML2 may omit unaligned query residues; confirm that this RID belongs to the same protein.</p><p class="field-help">Different search parameters are accepted and preserved. Top N consumes the available returned hits; Kblast does not extend the remote search. Switching stops local work after in-flight requests finish; it does not cancel an NCBI job.</p><div id="rid-error" class="notice error" role="alert" hidden></div><button id="adopt-rid" class="primary" type="submit">Retrieve existing result</button></form></dialog>
+  <dialog id="lb-settings-dialog" class="lb lb-dialog lb-wide" aria-labelledby="lb-settings-title"><div class="dialog-heading"><div><h2 id="lb-settings-title">Local BLAST settings</h2><p>BLAST+ on this Mac and defaults for new imports. Nothing here uses the network.</p></div><button class="quiet" data-lb-close aria-label="Close settings">×</button></div>
+    <section class="lb-dialog-section" aria-labelledby="lb-tools-title"><h3 id="lb-tools-title">BLAST+</h3><p id="lb-tools-summary" class="lb-strong"></p><p id="lb-tools-source" class="field-help lb-selectable"></p><p id="lb-tools-message" class="notice warning" hidden></p>
+      <div class="lb-actions lb-tools-actions"><button id="lb-tools-folder" class="secondary">Choose BLAST+ folder…</button><button id="lb-tools-check" class="secondary">Check again</button><button id="lb-tools-shared" class="secondary" hidden>Use shared Resources</button><button id="lb-tools-discover" class="text-button" hidden>Search PATH and standard folders</button></div>
+      <div id="lb-tools-typed" class="lb-typed" hidden><label for="lb-tools-typed-path">BLAST+ bin folder (absolute path)</label><div class="lb-inline"><input id="lb-tools-typed-path" autocomplete="off" spellcheck="false" placeholder="/opt/homebrew/bin"><button id="lb-tools-typed-apply" class="secondary">Use this folder</button></div></div>
+      <p id="lb-tools-locked" class="field-help" hidden></p><div id="lb-tools-error" class="notice error" role="alert" hidden></div>
+      <div id="lb-tool-scroll" class="table-scroll lb-tool-scroll"><table class="data-table lb-tool-table"><thead><tr><th scope="col">Tool</th><th scope="col">Status</th><th scope="col">Version</th></tr></thead><tbody id="lb-tools"></tbody></table></div></section>
+    <section class="lb-dialog-section" aria-labelledby="lb-prefs-title"><h3 id="lb-prefs-title">Defaults for new imports</h3>
+      <div class="lb-settings-grid"><div><label for="lb-pref-threads">Default threads</label><div class="unit-input"><input id="lb-pref-threads" type="number" min="1" step="1"><span id="lb-pref-cores"></span></div></div></div>
+      <div class="lb-template-grid"><div><h4>GenBank CDS names · protein</h4><div id="lb-pref-protein"></div></div><div><h4>Whole-record names · nucleotide</h4><div id="lb-pref-nucleotide"></div></div></div>
+      <p class="field-help">Changes are saved as you make them and apply to new imports. Saved items and the current result keep their captured names.</p><div id="lb-pref-error" class="notice error" role="alert" hidden></div></section>
+    <section class="lb-dialog-section" aria-labelledby="lb-root-title"><h3 id="lb-root-title">Library location</h3><p id="lb-library-root" class="mono lb-path lb-selectable"></p><p id="lb-library-root-totals" class="field-help"></p><button id="lb-library-reveal" class="secondary" hidden>Show in Finder</button></section>
+    <div class="lb-dialog-actions"><button class="primary lb-compact" data-lb-close>Done</button></div></dialog>
+  <dialog id="lb-create-dialog" class="lb lb-dialog lb-wide" aria-labelledby="lb-create-title"><div class="dialog-heading"><div><h2 id="lb-create-title">Create Library item</h2><p>Import sequences once and reuse them in later searches.</p></div><button class="quiet" data-lb-close aria-label="Close without creating">×</button></div>
+    <form id="lb-create-form" novalidate><fieldset class="lb-fieldset"><legend>Save as</legend><div id="lb-create-roles" class="lb-segmented"></div></fieldset>
+      <fieldset class="lb-fieldset"><legend>Interpret sequences as</legend><div id="lb-create-molecules" class="lb-radio-list"></div><p class="field-help">Kblast does not guess the molecule type from the alphabet. Choose one.</p></fieldset>
+      <label for="lb-create-name">Library item name</label><input id="lb-create-name" autocomplete="off" spellcheck="false">
+      <section id="lb-create-card" class="lb-input-card lb-embedded" aria-label="Sequences"></section>
+      <div id="lb-create-error" class="notice error" role="alert" hidden></div>
+      <div class="lb-dialog-actions"><button type="button" class="secondary" data-lb-close>Cancel</button><button id="lb-create-submit" class="primary lb-compact" type="submit">Create</button></div></form></dialog>
+  <dialog id="lb-rename-dialog" class="lb lb-dialog lb-narrow" aria-labelledby="lb-rename-title"><div class="dialog-heading"><div><h2 id="lb-rename-title">Rename Library item</h2><p>Results that already use this item keep the name they captured.</p></div><button class="quiet" data-lb-close aria-label="Close without renaming">×</button></div>
+    <form id="lb-rename-form" novalidate><label for="lb-rename-name">Name</label><input id="lb-rename-name" autocomplete="off" spellcheck="false"><div id="lb-rename-error" class="notice error" role="alert" hidden></div><div class="lb-dialog-actions"><button type="button" class="secondary" data-lb-close>Cancel</button><button id="lb-rename-submit" class="primary lb-compact" type="submit">Rename</button></div></form></dialog>
+  <dialog id="lb-confirm-dialog" class="lb lb-dialog lb-narrow" role="alertdialog" aria-labelledby="lb-confirm-title" aria-describedby="lb-confirm-text"><h2 id="lb-confirm-title"></h2><p id="lb-confirm-text" class="lb-dialog-text"></p><p id="lb-confirm-note" class="field-help" hidden></p><div class="lb-dialog-actions"><button id="lb-confirm-safe" class="secondary"></button><button id="lb-confirm-go" class="primary lb-compact"></button></div></dialog>
+  <dialog id="lb-close-dialog" class="lb lb-dialog lb-narrow" role="alertdialog" aria-labelledby="lb-close-title" aria-describedby="lb-close-text"><h2 id="lb-close-title">Close Kblast?</h2><p id="lb-close-text" class="lb-dialog-text"></p><p id="lb-close-ncbi" class="field-help" hidden>Your NCBI search is saved and can be resumed.</p><div id="lb-close-error" class="notice error" role="alert" hidden></div><div class="lb-dialog-actions"><button id="lb-close-keep" class="secondary">Keep working</button><button id="lb-close-confirm" class="primary lb-compact lb-danger-fill">Close Kblast</button></div></dialog>
+  <dialog id="lb-export-dialog" class="lb lb-dialog" aria-labelledby="lb-export-title"><div class="dialog-heading"><div><h2 id="lb-export-title">Export current result</h2><p>The file is written on this Mac when the export completes.</p></div><button class="quiet" data-lb-close aria-label="Close without exporting">×</button></div>
+    <fieldset class="lb-fieldset"><legend>Format</legend><div id="lb-export-formats" class="lb-radio-list"></div></fieldset><p id="lb-export-note" class="field-help" hidden></p>
+    <fieldset id="lb-export-scope" class="lb-fieldset"><legend>Scope</legend><div class="lb-radio-list"><label class="lb-check"><input id="lb-export-current" type="radio" name="lb-export-queries" value="current" checked><span id="lb-export-current-label">Current query</span></label><label class="lb-check"><input id="lb-export-all" type="radio" name="lb-export-queries" value="all"><span>All queries</span></label><label class="lb-check"><input id="lb-export-selected" type="checkbox"><span id="lb-export-selected-label">Only selected hits (0)</span></label><label class="lb-check"><input id="lb-export-filter" type="checkbox"><span id="lb-export-filter-label">Apply subject filter</span></label></div><p class="field-help">Exports every matching row in this scope, including rows beyond the visible page.</p></fieldset>
+    <div id="lb-export-fields"></div>
+    <div id="lb-export-typed" class="lb-typed" hidden><label for="lb-export-typed-path">Destination file (absolute path)</label><input id="lb-export-typed-path" autocomplete="off" spellcheck="false" placeholder="/Volumes/Lab/exports/hits.csv"></div>
+    <p id="lb-export-warning" class="notice warning" hidden></p><div id="lb-export-error" class="notice error" role="alert" hidden></div>
+    <div class="lb-dialog-actions"><button class="secondary" data-lb-close>Cancel</button><button id="lb-export-go" class="primary lb-compact">Choose destination…</button></div></dialog>
+  <dialog id="lb-inspect-dialog" class="lb lb-dialog lb-wide" aria-labelledby="lb-inspect-title"><div class="dialog-heading"><div><h2 id="lb-inspect-title">Sequence source and annotations</h2><p>Joined FASTA headers show ␁ at each separator.</p></div><button class="quiet" data-lb-close aria-label="Close source details">×</button></div><div id="lb-inspect-body"></div><details class="lb-details"><summary>Provenance (JSON)</summary><pre id="lb-inspect-json" class="lb-pre" tabindex="0"></pre></details><div class="lb-dialog-actions"><button id="lb-inspect-copy" class="secondary">Copy details</button><button class="primary lb-compact" data-lb-close>Done</button></div></dialog>
+  <dialog id="lb-details-dialog" class="lb lb-dialog lb-wide" aria-labelledby="lb-details-title"><div class="dialog-heading"><div><h2 id="lb-details-title">Run details</h2><p>What ran, with which BLAST+ and how long each stage took.</p></div><button class="quiet" data-lb-close aria-label="Close run details">×</button></div><dl id="lb-details-facts" class="lb-facts"></dl><details class="lb-details"><summary>Complete record (JSON)</summary><pre id="lb-details-json" class="lb-pre" tabindex="0"></pre></details><div class="lb-dialog-actions"><button id="lb-details-copy" class="secondary">Copy details</button><button class="primary lb-compact" data-lb-close>Done</button></div></dialog>
+  <dialog id="lb-copy-dialog" class="lb lb-dialog" aria-labelledby="lb-copy-title"><div class="dialog-heading"><div><h2 id="lb-copy-title">Copy text</h2><p>Automatic copying is unavailable. Press ⌘C to copy the selected text.</p></div><button class="quiet" data-lb-close aria-label="Close copy dialog">×</button></div><label class="sr-only" for="lb-copy-text">Complete text to copy</label><textarea id="lb-copy-text" readonly spellcheck="false"></textarea><div class="lb-dialog-actions"><button class="primary lb-compact" data-lb-close>Done</button></div></dialog>
 </body>
 </html>

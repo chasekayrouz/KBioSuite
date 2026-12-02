@@ -210,3 +210,43 @@ def test_kmatch_report_wait_outlasts_the_apps_own_deadline():
     if not hasattr(gui, "SMOKE_DEADLINE_SECONDS"):
         pytest.skip("Kmatch does not define SMOKE_DEADLINE_SECONDS in this checkout yet")
     assert smoke.KMATCH_REPORT_TIMEOUT_SECONDS > gui.SMOKE_DEADLINE_SECONDS == 2400
+
+
+def test_absent_local_blast_records_not_run_without_launch(workspace, tmp_path, monkeypatch):
+    prepare(workspace, monkeypatch)
+    monkeypatch.setattr(smoke, "LOCAL_BLAST_BIN", tmp_path / "missing")
+    monkeypatch.setattr(smoke, "launch", lambda *a: pytest.fail("Local smoke launched an app"))
+    report = smoke.smoke(workspace.directory, tmp_path / "evidence", local_only=True)
+    assert report["kblast_local"] == {"status": "not run: BLAST+ unavailable"}
+    assert not (tmp_path / "evidence/kblast-local/Local").exists()
+
+
+@pytest.mark.parametrize("html", [
+    "<html><body><section></body></html>", "<html><body></body>", "<html></html><html></html>",
+])
+def test_export_parser_rejects_structure_that_a_browser_would_repair(html):
+    parser = smoke.LocalReportParser()
+    with pytest.raises(ValueError):
+        parser.feed(html)
+        parser.close()
+
+
+def test_rehearsal_failure_closes_only_the_launched_bundle(workspace, tmp_path, monkeypatch):
+    prepare(workspace, monkeypatch)
+
+    def stage(directory, output, start):
+        start("Kblast", "--smoke-dir", output)
+        raise ValueError("Local workflow did not finish")
+
+    def launch(directory, name, *args):
+        FakeApp(workspace.running, smoke.APPS[name], directory / f"{name}.app")
+
+    monkeypatch.setattr(smoke, "local_stage", stage)
+    monkeypatch.setattr(smoke, "launch", launch)
+    evidence = tmp_path / "evidence"
+    with pytest.raises(ValueError, match="Local workflow"):
+        smoke.smoke(workspace.directory, evidence, local_only=True)
+    report = json.loads((evidence / "report.json").read_text())
+    assert report["kblast_local"]["status"] == "failed"
+    assert not report["ok"] and report["cleanup"]["closed"] == ["Kblast"]
+    assert not workspace.running

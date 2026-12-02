@@ -1,9 +1,12 @@
 # Kblast methods
 
-How Kblast searches, maps hits to genomes, retrieves contexts and reports results.
-For everyday use, see the [user guide](../user-guide.md#find-genomic-neighborhoods-kblast).
+Kblast offers two independent searches. **NCBI Neighborhood Search** retrieves
+protein hits and their genomic contexts. **Local BLAST Search** compares your
+own sequences with BLAST+ on your Mac. Each workspace defines its own inputs,
+hit summaries and exports. For local methods, jump to [Local BLAST Search](#local-blast-search).
+For instructions, see the [user guide](../user-guide.md).
 
-Kblast works in three stages: **BLAST hits** (protein search), **occurrences** (every
+NCBI Neighborhood Search works in three stages: **BLAST hits** (protein search), **occurrences** (every
 genome location that encodes each hit) and **contexts** (the GenBank region around
 each occurrence). Every stage saves its raw NCBI responses before parsing them.
 
@@ -202,3 +205,170 @@ can lag or omit links, and
 [Entrez link limits](https://www.ncbi.nlm.nih.gov/entrez/query/static/entrezlinks.html)
 apply, so Kblast cannot prove that no other locus exists. The link route reads whole
 annotated records and can be slow for large or numerous linked chromosomes.
+
+## Local BLAST Search
+
+The selected program determines how Kblast reads each side of the search. In the
+table, a nucleotide input uses an entire GenBank nucleotide record. A protein
+input uses one protein per GenBank CDS feature. FASTA follows the molecule type
+in the same column. Letters shared by the two alphabets cannot determine the
+type. A collection created directly in the Library records the type you choose.
+
+| Program | Query | Subject database | What BLAST aligns |
+| --- | --- | --- | --- |
+| `blastn` | Nucleotide | Nucleotide | Nucleotide against nucleotide |
+| `blastp` | Protein | Protein | Protein against protein |
+| `blastx` | Nucleotide | Protein | Translated query against protein |
+| `tblastn` | Protein | Nucleotide | Protein against translated subject |
+| `tblastx` | Nucleotide | Nucleotide | Translated query against translated subject |
+
+Files on either side can mix FASTA and GenBank. Kblast combines their records in
+input order and preserves duplicate names and sequences as distinct records. It
+assigns local IDs such as `kb1` in input order. In collections of 100,000 or
+more sequences, IDs such as `kb100000` remain local through search and export
+even though their spelling resembles an accession.
+Kblast publishes each saved collection only after the whole import succeeds.
+
+### Local FASTA and GenBank import
+
+**FASTA and raw paste.** Kblast uppercases the working sequence. It accepts
+wrapped lines, an initial UTF-8 byte order mark, blank lines and whitespace,
+ignores full-line semicolon comments, and removes ASCII digits and alignment
+gaps (`-` and `.`). A `>` within a FASTA sequence line starts the next header,
+recovering a missing newline between records. The complete header supplies the
+display name. A header containing Ctrl-A joins several descriptions of one
+sequence. The page, CSV, TSV, HTML and SVG show the separator as ␁. Copy FASTA
+and subject FASTA preserve the original separator. In standard BLAST XML and
+pairwise text the descriptions are joined by a vertical bar with spaces.
+Raw paste is one sequence even across blank lines. It cannot mix headerless
+sequence and FASTA records.
+
+Nucleotides accept the IUPAC alphabet, including U and ambiguity codes. An
+incompatible symbol fails the import. Protein FASTA accepts A–Z and `*`,
+including X and internal or terminal stops. The first incompatible symbol ends
+that protein's working sequence. For example, `MKX_Label` yields `MKX`, while
+`MKXLabel` yields `MKXLABEL`. Later lines of the same record are discarded.
+An empty record, empty header or unusable prefix fails the collection. The
+provenance records gap and digit removals, recovered boundaries and, for a
+truncation, the symbol, normalized position and discarded non-whitespace
+character count. Your original files remain intact.
+
+**GenBank nucleotides.** Kblast reads the whole nucleotide sequence and checks
+the length against the numeric length declared in the record. CDS features are
+irrelevant to this import. Use protein FASTA for GenPept amino-acid records.
+
+**GenBank CDS proteins.** When a CDS supplies a single `/translation`, Kblast
+uses it as written after removing formatting whitespace, preserving its case
+and any terminal stop. It neither recalculates the protein nor checks it against
+the location, genetic code or nucleotide sequence. An empty or repeated
+translation, a NUL or a FASTA delimiter that would break the working file is
+a structural error. If BLAST+ itself rejects the supplied sequence, the run
+reports the error.
+
+When `/translation` is absent, Kblast derives the protein from the local
+nucleotides and annotation.
+
+- Supported locations include single bases, 1-based inclusive ranges, nested
+  joins and complements, circular-origin joins and fuzzy ends. Derivation
+  follows the annotated strand. `/codon_start` is 1, 2 or 3 (default 1).
+  `/transl_table` can be 1, 2, 4 or 11 (default 1).
+- Kblast translates complete codons after the offset and records any one or two
+  trailing bases discarded. At a complete start with offset 1, the first codon
+  gives M if every possible reading is an initiation codon in that code.
+  Otherwise it translates normally. An ambiguous codon gives the residue if
+  all readings agree, or X if they differ. Internal stops are retained and one
+  terminal stop is omitted. A canonical start and a terminal stop are optional.
+  A pseudo or pseudogene qualifier alone permits ordinary translation.
+- Missing bases, an out-of-range location, remote locations, `order`,
+  between-base or uncertain positions, an invalid or repeated code or offset,
+  invalid bases anywhere in the extracted ranges, or no usable amino acid
+  fail the import.
+  Translation exceptions, ribosomal slippage, trans-splicing and artificial
+  locations also require a supplied translation. No missing sequence is fetched.
+  A protein import requires at least one CDS in each GenBank record.
+
+**Sequence names and provenance.** For CDS proteins the default joins gene,
+product and locus_tag with ` | `. Protein ID, record identifier and CDS
+coordinates are also available. For whole nucleotide records the default joins
+record name and description, with accession available. Each template uses its
+fields in order, omits empty fields and falls back to the locus (with CDS
+ordinal and location for a protein). The importer captures the template,
+resolved names, source filenames and available record and CDS metadata. Changing
+a default affects later imports. Renaming a Library item changes its collection
+label independently of its sequence names.
+
+### Local search settings
+
+New searches start at E-value 10, up to 500 target subjects per query and one
+thread unless a different thread preference was saved. Kblast reads each
+program's supported flags from its installed help. The supported controls
+include word size, protein scoring matrix, nucleotide match reward and mismatch
+penalty, gap costs, low-complexity filtering (DUST or SEG), soft masking,
+minimum query coverage per HSP, percent identity for `blastn`, and strand for
+nucleotide queries. For example, `tblastx` has no gap-cost controls. Blank
+optional settings use the installed program's defaults. The BLAST+ task follows
+the program default. Run details show the search and formatter parameters with
+file paths omitted. These settings affect the search itself. Output mode,
+paging and the subject-name filter affect presentation.
+
+BLAST+ can warn that the end of a title looks like sequence text. Kblast
+records this title-only advisory in **Run details**, on the **Search** tab after
+CSV-only completion, or in **Library** after creating or rebuilding a database.
+Repeated advisories include an occurrence count. Other FASTA reader diagnostics,
+including repairs to sequence data, fail the operation.
+
+### Local hits and alignments
+
+A **hit** is one query–subject pair with at least one reported high-scoring
+segment pair (**HSP**), a local alignment. A subject that hits two different
+queries contributes one hit to each. A query with no hits remains in the query
+selector. The subject table groups all reported HSPs for each pair.
+
+| Local hit field | Calculation |
+| --- | --- |
+| Max HSP bit score | Largest bit score among the hit's HSPs |
+| Min HSP E-value | Smallest E-value among those HSPs |
+| Query coverage (%) | 100 × number of distinct query positions covered by their inclusive spans / full working query length. Overlaps count once. |
+| Best-HSP identity, length and gaps | Reported percent identity, alignment length in columns, and total gaps from the same HSP. Highest bit score wins, then lowest E-value, then first row in BLAST's output. |
+| HSP count and total HSP bit score | Number of reported HSPs and sum of their bit scores, available in hit-summary exports |
+
+Query and subject coordinates are 1-based and inclusive in their respective
+working molecules. For FASTA these refer to the sequence after cleanup or
+truncation. A reverse-strand nucleotide span runs from high to low. The signed
+translation frame identifies strand and reading frame on a translated side
+(+1 to +3 or −1 to −3). Each aligned amino acid advances that side by three
+nucleotides. A gap consumes no coordinate on the gapped side.
+
+The on-screen overview shows the best HSP for each hit on the current page.
+Overview exports draw every reported HSP in scope. In the exports, scores
+below 40 bits are gray. Blue begins at 40, green at 50, purple at 80 and
+red at 200 bits.
+
+### Local export semantics
+
+**CSV and TSV** distinguish hit-summary fields from HSP-detail fields. Both
+default to query name, query local ID, subject name and subject local ID first.
+The IDs distinguish records with the same name. Each field can be removed or
+reordered. One row per subject hit gives the grouped metrics above. HSP detail
+gives one row per alignment, with its own coordinates, scores, identity, gaps,
+frames and optional aligned sequences. Table-only results can still produce
+aligned columns on demand from the BLAST archive. CSV-only writes directly
+from tabular BLAST output and uses the same fields and order. Rows are grouped
+by query in input order. Within a query, hits follow descending maximum bit
+score and the hit table's tie order. Within a hit, HSPs follow descending bit
+score, then ascending E-value, then engine order. Zero hits give a header and
+zero data rows.
+
+**HTML, CSV, TSV, subject FASTA and SVG** use the chosen query scope, optionally
+intersected with checked hits and the applied subject-name or local-ID filter.
+Every matching row is eligible across all pages. HTML is a self-contained
+offline report with the sections chosen for the search. SVG is available only
+in overview mode. FASTA emits one full canonical subject per matching local ID
+in database order, preserving duplicate display names for distinct records.
+For `tblastn` and `tblastx` it returns the underlying nucleotide sequence.
+
+**Standard BLAST XML and raw pairwise text** come from the complete interactive
+search archive, including table-only runs. BLAST+ formats all queries on
+demand with its own identifiers and conventions. Filters and selections do not
+apply. Kblast writes each export to a temporary file before publishing it. If
+the operation stops before publication, any previous destination file stays intact.

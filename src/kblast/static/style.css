@@ -9,3 +9,13 @@
 #rid-source { width: 100%; padding: 9px; border: 1px solid #cbd7ce; border-radius: 6px; background: white; }
 #rid-provenance { overflow-wrap: anywhere; }
 #waiting-recovery p { margin-top: 0; }
+/* Workspace tabs: two workspaces in one window, both always mounted. */
+.workspace-tabs { display: flex; gap: 8px; padding: 10px 32px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.workspace-tabs button { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-bottom: 2px solid var(--line); border-radius: 7px; padding: 8px 14px 7px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.workspace-tabs button:hover { background: #f1f6f2; }
+.workspace-tabs button[aria-selected=true] { background: var(--accent-soft); border-color: #cfe3d9; border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tab-activity { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: tab-activity 1.2s ease-in-out infinite alternate; }
+@keyframes tab-activity { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tab-activity { animation: none; } }
+@media (max-width: 1150px) { .workspace-tabs { padding: 10px 24px; } }
+@media (max-width: 560px) { .workspace-tabs { padding: 8px 16px; } .workspace-tabs button { flex: 1; justify-content: center; padding: 8px 6px 7px; font-size: 11px; } }

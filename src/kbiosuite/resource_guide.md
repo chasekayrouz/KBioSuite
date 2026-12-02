@@ -119,6 +119,15 @@ retained original copies share blocks and must be accounted for separately.
 
 ## KBioSuite consumers
 
+- **Kblast Local BLAST Search** reads `consumers/kblast.json` by default when
+  the record exists and no BLAST+ folder is selected. Bind role `blast` to the
+  `root` entrypoint of a `blast@…` generation. The root must be the generation
+  directory and its manifest must list executable entries under `bin/` for
+  `blastn`, `blastp`, `blastx`, `tblastn`, `tblastx`, `makeblastdb`,
+  `blast_formatter` and `blastdbcmd`. An unresolved pin is reported in Local
+  Settings. A user can explicitly switch to a folder or automatic discovery.
+  Kblast uses the generation read-only and keeps its own databases in its Local
+  Library.
 - **Kannotate** uses the library when its configuration contains
   `"shared_resources": "kannotate"`. The bindings supply its Pfam and CDD databases and
   its HMMER and BLAST+ executables. Setup then verifies the pinned files and runs its

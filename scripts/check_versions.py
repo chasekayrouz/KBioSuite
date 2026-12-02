@@ -5,10 +5,19 @@ import importlib
 import importlib.metadata
 import plistlib
 import re
+import runpy
 import tomllib
 from pathlib import Path
 
-from build_apps import APPS, inspect_macho, macho_files, metadata, version_key
+from build_apps import (
+    APPS,
+    KBLAST_SUPERVISOR,
+    SUPERVISOR_BUILD,
+    inspect_macho,
+    macho_files,
+    metadata,
+    version_key,
+)
 
 from kbiosuite.version import COPYRIGHT, LICENSE_NOTICE, MINIMUM_MACOS, __version__
 
@@ -26,11 +35,15 @@ def swift_platform(text):
 
 
 def check_floor(directory=None):
-    """MINIMUM_MACOS bounds Swift targets, bundle metadata and every bundled Mach-O slice."""
+    """Check the native build targets, bundle metadata and every bundled Mach-O slice."""
     declared = swift_platform(PACKAGE_SWIFT.read_text())
     assert version_key(declared) <= version_key(MINIMUM_MACOS), (
         f"Package.swift targets macOS {declared}, above the suite floor {MINIMUM_MACOS}"
     )
+    command = runpy.run_path(str(ROOT / SUPERVISOR_BUILD))["command"](KBLAST_SUPERVISOR)
+    assert "-target" in command and command[command.index("-target") + 1] == (
+        f"arm64-apple-macos{MINIMUM_MACOS}"
+    ), "Kblast supervisor compiler target disagrees with suite floor"
     for name in APPS:
         info = metadata(name)
         assert info["LSMinimumSystemVersion"] == MINIMUM_MACOS, name
@@ -43,6 +56,13 @@ def check_floor(directory=None):
     if directory:
         files = macho_files(directory)
         records = inspect_macho(files) if files else {}
+        helper = records.get(str(directory / "Kblast.app" / KBLAST_SUPERVISOR))
+        assert helper and not helper["fat"] and helper["architectures"] == ["arm64"], (
+            "Kblast supervisor must be a thin arm64 Mach-O executable"
+        )
+        assert [version_key(v) for _, v in helper["minimums"]] == [version_key(MINIMUM_MACOS)], (
+            f"Kblast supervisor must target macOS {MINIMUM_MACOS}"
+        )
         for path in files:
             assert str(path) in records, f"otool could not read {path}"
             for command, minimum in records[str(path)]["minimums"]:

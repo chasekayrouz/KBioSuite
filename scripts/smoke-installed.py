@@ -6,19 +6,27 @@ import csv
 import json
 import os
 import shutil
+import socket
 import subprocess
+import sys
 import time
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 import AppKit
 import Foundation
 import gemmi
+import psutil
 from Bio import SeqIO
 from build_apps import APPS, source_identity, validate
 from check_versions import check
 
 from kbiosuite.version import __version__
+from kblast.local.models import JOBS, STAGING, Cancellation, LocalError, Preferences
+from kblast.local.process import CommandRunner
+from kblast.local.toolchain import TOOLS
+from kblast.local.workspace import Workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 # Installed apps run without KMATCH_HOME, so they must report the suite default home.
@@ -32,6 +40,10 @@ STRUCTURE_SUFFIXES = {".cif", ".mmcif", ".pdb", ".ent"}
 # SMOKE_DEADLINE_SECONDS (2400 s, src/kmatch/gui.py); the harness waits longer so that the
 # app's own deadline report, not a harness timeout, explains a slow job.
 KMATCH_REPORT_TIMEOUT_SECONDS = 2700
+LOCAL_BLAST_BIN = (
+    Path.home() / "Library/Application Support/KBioSuite/Resources/tools/blast"
+    / "2.17.0+-b27ea28553cab89d/bin"
+)
 NORMAL_QUIT_SECONDS = 20
 FORCED_QUIT_SECONDS = 10
 CHILD_EXIT_SECONDS = 10
@@ -253,6 +265,159 @@ def check_kmatch_job(result, evidence):
     assert structures, result["exports"]
 
 
+class LocalReportParser(HTMLParser):
+    """Verify nesting in the generated HTML report before a browser can repair it."""
+
+    def __init__(self):
+        super().__init__()
+        self.tags = []
+        self.roots = []
+
+    def handle_starttag(self, tag, attrs):
+        if not self.tags:
+            self.roots.append(tag)
+        if tag != "meta":  # the only void element the report writer emits
+            self.tags.append(tag)
+
+    def handle_endtag(self, tag):
+        if not self.tags or self.tags.pop() != tag:
+            raise ValueError(f"Mismatched closing tag in Local HTML export: {tag}")
+
+    def close(self):
+        super().close()
+        if self.tags or self.roots != ["html"]:
+            raise ValueError("Incomplete Local HTML export")
+
+
+def check_local_network(helper, output):
+    """Require kernel denial at a listening loopback port. Use the same probe as a control."""
+    probe = ROOT / "tests/kblast/local/process_child.py"
+    with socket.socket() as listener, Workspace(output / "network-probe") as workspace:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(2)
+        args = [str(probe), "connect", str(listener.getsockname()[1])]
+        try:
+            CommandRunner(helper).run(
+                Path(sys.executable), args, workspace=workspace, cancel=Cancellation(), timeout=10
+            )
+        except LocalError as exc:
+            if "exit 7" not in str(exc) or "PermissionError" not in str(exc):
+                raise
+        else:
+            raise AssertionError("Supervised process reached the loopback listener")
+        listener.setblocking(False)
+        try:
+            connection, _ = listener.accept()
+        except BlockingIOError:
+            pass
+        else:
+            connection.close()
+            raise AssertionError("Supervised probe opened a connection")
+        listener.settimeout(2)
+        subprocess.run([sys.executable, *args], check=True, timeout=10, capture_output=True)
+        connection, _ = listener.accept()
+        with connection:
+            connection.settimeout(2)
+            assert connection.recv(16) == b"hello"
+
+
+def check_parent_death(owner, helper, folder, local):
+    """Kill only the verified app while its bundled supervisor owns a live blastp."""
+    def find_blast():
+        for supervisor in owner.children():
+            with contextlib.suppress(psutil.NoSuchProcess):
+                if Path(supervisor.exe()) != helper:
+                    continue
+                for command in supervisor.children():
+                    if Path(command.exe()) == (folder / "blastp").resolve():
+                        return [supervisor, command]
+        return None
+
+    supervisor, blast = wait(find_blast, 60, "a live blastp underneath the bundle's supervisor")
+    jobs = [p.name for p in (local / JOBS).iterdir()]
+    assert len(jobs) == 1, jobs
+    processes = {supervisor, blast}
+    watched = {helper, (folder / "blastp").resolve(), (folder / "makeblastdb").resolve()}
+    for child in owner.children(recursive=True):
+        with contextlib.suppress(psutil.NoSuchProcess):
+            if Path(child.exe()) in watched:
+                processes.add(child)
+    assert blast.is_running() and blast.ppid() == supervisor.pid, "Search ended before SIGKILL"
+    owner.kill()
+    try:
+        owner.wait(timeout=10)
+        _, alive = psutil.wait_procs(processes, timeout=10)
+        assert not alive, f"App death left Local processes running: {alive}"
+        assert (local / JOBS / jobs[0]).is_dir(), "No abandoned workspace to recover"
+    finally:
+        stop_children(processes)
+    return {"app_pid": owner.pid, "child_pids": sorted(p.pid for p in processes), "jobs": jobs}
+
+
+def local_stage(directory, output, start):
+    identity = APPS["Kblast"]
+    folder = LOCAL_BLAST_BIN
+    if not all((folder / name).is_file() and os.access(folder / name, os.X_OK) for name in TOOLS):
+        return {"status": "not run: BLAST+ unavailable"}
+    local = output / "Local"
+    runs = output / "runs"
+    local.mkdir(parents=True)
+    Preferences(blast_folder=str(folder), use_shared_resources=False).save(local)
+    helper = (directory / "Kblast.app/Contents/MacOS/kblast-supervisor").resolve()
+    assert helper.is_file() and helper.is_relative_to(directory / "Kblast.app")
+    check_local_network(helper, output)
+
+    def stage(name, phase):
+        evidence = output / name
+        start(
+            "Kblast", "--data-dir", runs, "--local-dir", local, "--smoke-dir", evidence,
+            "--local-smoke", phase,
+        )
+        status = wait(
+            lambda: running_report(evidence / "report.json", identity, directory),
+            180, f"the Kblast Local {name} report",
+        )
+        assert status["ok"] and not status.get("error"), status
+        result = status["local_blast"]
+        assert result["ok"] and result["tabs"] == ["ncbi", "local"], result
+        assert result["library"] == str(local) and Path(result["supervisor"]) == helper, result
+        tool = result["toolchain"]
+        assert tool["state"] == "ready" and tool["source"] == "configured", tool
+        assert tool["folder"] == str(folder), tool
+        return result
+
+    workflow = stage("workflow", "workflow")
+    close(identity, directory)
+    parser = LocalReportParser()
+    parser.feed((output / "workflow/hits.html").read_text())
+    parser.close()
+    assert workflow["hits"] == workflow["no_hit_queries"] == workflow["csv_rows"] == 1
+    assert workflow["alignment_opened"] and workflow["result_survived_tab_switch"]
+    held = stage("held-result", "close")
+    assert held["close_prompt"] and held["held_result"]
+    wait(lambda: not apps(identity, directory), NORMAL_QUIT_SECONDS, "confirmed Kblast close")
+    assert not list((local / JOBS).iterdir())
+    stage("parent-death", "interrupt")
+    [app] = apps(identity, directory)
+    owner = psutil.Process(app.processIdentifier())
+    assert Path(owner.exe()) == (directory / "Kblast.app/Contents/MacOS/Kblast").resolve()
+    death = check_parent_death(owner, helper, folder, local)
+    wait(lambda: not apps(identity, directory), 10, "killed Kblast to exit")
+    for cycle in range(1, 11):
+        stage(f"ready-{cycle:02d}", "ready")
+        assert not list((local / JOBS).iterdir()) and not list((local / STAGING).iterdir())
+        close(identity, directory)
+    assert (local / "Saved Databases" / workflow["saved_database"] / "manifest.json").is_file()
+    assert runs.is_dir()
+    assert not any(p.stat().st_size for p in runs.rglob("requests.jsonl")), "NCBI request logged"
+    return {
+        "status": "passed", "workflow": workflow, "readiness_launches": 10,
+        "confirmed_close": True, "parent_death": death, "recovered": True,
+        "ncbi_requests": 0, "loopback_denied": True,
+    }
+
+
 def smoke(
     directory,
     output,
@@ -262,6 +427,7 @@ def smoke(
     check_eutils=False,
     kblast_rid=None,
     allow_uncommitted=False,
+    local_only=False,
 ):
     directory = directory.resolve()
     output.mkdir(parents=True)
@@ -282,7 +448,16 @@ def smoke(
         launched.append(name)
         launch(directory, name, *args)
 
-    try:
+    def run_local():
+        try:
+            result = local_stage(directory, output / "kblast-local", start)
+        except Exception as exc:
+            report["kblast_local"] = {"status": "failed", "error": str(exc)}
+            raise
+        report["kblast_local"] = result
+        report["checks"].append("Kblast Local BLAST: " + result["status"])
+
+    def run_suite():
         start(
             "Kblast",
             "--data-dir",
@@ -301,6 +476,7 @@ def smoke(
         report["kblast"] = result
         report["checks"].append("Kblast native GUI loaded from installed frozen resources")
         close(APPS["Kblast"], directory)
+        run_local()
         report["kannotate_bridge_launches"] = []
         for index in range(bridge_launches):
             evidence = output / "native-bridge" / f"{index + 1:02d}"
@@ -461,6 +637,12 @@ def smoke(
                 assert apps(APPS[name], directory), name
                 close(APPS[name], directory)
         report["checks"].append("All five apps closed normally and reopened independently")
+
+    try:
+        if local_only:
+            run_local()
+        else:
+            run_suite()
         validate(directory)
         report["checks"].append(
             "All strict signatures remain valid; no bytecode/resource mutations"
@@ -485,6 +667,7 @@ def smoke(
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apps", type=Path, default=Path.home() / "Applications/KBioSuite")
+    parser.add_argument("--kblast-local-only", action="store_true", help="Run only Kblast Local")
     parser.add_argument("--bridge-launches", type=int, default=10)
     parser.add_argument("--launch-cycles", type=int, default=3)
     parser.add_argument("--check-eutils", action="store_true", help="Opt-in harmless live EInfo")
@@ -512,6 +695,7 @@ def main():
         check_eutils=args.check_eutils,
         kblast_rid=args.kblast_rid,
         allow_uncommitted=args.allow_uncommitted,
+        local_only=args.kblast_local_only,
     )
 
 

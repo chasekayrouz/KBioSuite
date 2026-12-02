@@ -50,6 +50,8 @@ APPS = {
     "Kstack": "org.kbiosuite.kstack",
     "Kmatch": "org.kbiosuite.kmatch",
 }
+SUPERVISOR_BUILD = "scripts/kblast/build-supervisor.py"
+KBLAST_SUPERVISOR = "Contents/MacOS/kblast-supervisor"
 # Kmatch resolves these through Contents/Frameworks/kmatch (PyInstaller's link to Resources).
 KMATCH_RESOURCES = (
     "engine_runner.py",
@@ -334,6 +336,12 @@ def validate(directory):
                 raise RuntimeError(f"Broken or external bundle resource: {p}")
             if p.name == "__pycache__" or p.suffix == ".pyc":
                 raise RuntimeError(f"Unwanted bytecode resource: {p}")
+        if name == "Kblast":
+            supervisor = app / KBLAST_SUPERVISOR
+            if (supervisor.is_symlink() or not supervisor.is_file()
+                    or not os.access(supervisor, os.X_OK)):
+                raise RuntimeError("Missing executable Kblast supervisor")
+            run("codesign", "--verify", "--strict", supervisor)
         if name == "Kmatch":
             package = app / "Contents/Frameworks/kmatch"
             for relative in KMATCH_RESOURCES:
@@ -368,7 +376,7 @@ def source_identity():
     names = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "src", "apps",
          "packaging", "resources", "scripts/build_apps.py", "scripts/check_source_state.py",
-         "scripts/notice_inventory.py",
+         "scripts/notice_inventory.py", SUPERVISOR_BUILD,
          "pyproject.toml", "uv.lock",
          ".python-version", *NOTICE_SOURCES], cwd=ROOT, text=True,
     ).splitlines()
@@ -525,6 +533,8 @@ def build(*, exact_runtime=False):
         ]
         if name != "KBioRuntime":
             args += ["--windowed", "--hidden-import", "webview.platforms.cocoa"]
+        if name == "Kblast":
+            args += ["--collect-submodules", "kblast.local"]
         if name == "Kannotate" and importlib.util.find_spec("pyhmmer") is not None:
             args += [
                 "--copy-metadata",
@@ -548,6 +558,8 @@ def build(*, exact_runtime=False):
         run(*args)
     for name in ["Kblast", "Kannotate", "Kmatch"]:
         run("/usr/bin/ditto", stage / "frozen" / f"{name}.app", products / f"{name}.app")
+    supervisor = products / "Kblast.app" / KBLAST_SUPERVISOR
+    run(sys.executable, ROOT / SUPERVISOR_BUILD, "--force", "--output", supervisor)
     for name in ["KBioSuite", "Kstack"]:
         (products / f"{name}.app/Contents/MacOS").mkdir(parents=True)
         (products / f"{name}.app/Contents/Resources").mkdir()
@@ -593,8 +605,8 @@ def build(*, exact_runtime=False):
         shutil.copy2(p, runtime_mmseqs / p.name)
     native_sources = native_source_index(
         ROOT, inventory,
-        suite_binaries=[products / f"{name}.app/Contents/MacOS/{name}"
-                        for name in ("KBioSuite", "Kstack")],
+        suite_binaries=[supervisor, products / "KBioSuite.app/Contents/MacOS/KBioSuite",
+                        products / "Kstack.app/Contents/MacOS/Kstack"],
         exact_runtime=exact_runtime,
     )
     run("swift", ROOT / "scripts/create-icons.swift", stage / "icons")
@@ -628,6 +640,8 @@ def build(*, exact_runtime=False):
         shutil.copy2(icon, res / f"{name}.icns")
         audit_native_inventory(app, native_sources)
         # Sign each embedded Mach-O before the outer bundle; do not mutate resources afterward.
+        if name == "Kblast":
+            run("codesign", "--force", "--sign", "-", supervisor)
         run("codesign", "--force", "--deep", "--sign", "-", "--identifier", APPS[name], app)
     if source_identity() != build_source:
         raise RuntimeError("Source changed during build; rebuild before installing")

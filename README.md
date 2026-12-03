@@ -32,23 +32,20 @@ the apps automatically.
 ## Installation
 
 **1. Download.** Open the [latest release](https://github.com/chasekayrouz/KBioSuite/releases/latest)
-and click the file whose name ends in `-macOS-arm64.dmg` to download it.
+and click the file whose name ends in `-macOS-arm64.pkg` to download it.
 
-**2. Install.** Double-click the downloaded file. In the window that opens, drag the
-**KBioSuite** folder onto the **Applications** folder. Keep the five apps together in
-that folder: the launcher opens the tools that sit beside it. Then eject the disk image
-(the eject button next to KBioSuite in the Finder sidebar) and delete the download.
+**2. Install.** Quit any open KBioSuite apps. Double-click the downloaded package,
+click **Continue**, then **Install**, and enter an administrator password when asked.
+The installer puts all five apps in **Applications › KBioSuite**. You can delete
+the downloaded package after installation.
 
-If you can't install into Applications (some managed Macs don't allow it), drag the
-KBioSuite folder into the **Applications** folder inside your home folder instead.
-Create that folder if it doesn't exist.
+If you don't have an administrator account, ask whoever manages your Mac to install
+the package. If Apple's Command Line Tools (or Xcode) are already on your Mac, you can
+instead [build from source](#build-from-source) into your home Applications folder.
 
-**3. Open an app.** Press **Cmd+Space**, type **KBioSuite** (or any app name) and press
-**Return**. The first time you open each app, macOS asks whether to open an app
-downloaded from the internet. Click **Open**.
-
-If you open KBioSuite directly from the disk image, it can't find the other apps and
-asks you to move the KBioSuite folder to Applications first.
+**3. Open an app.** In Finder, open **Applications › KBioSuite** and double-click
+**KBioSuite** to open the launcher. The launcher finds the other four apps in that
+folder. You can also open any of the five apps directly from Finder or Spotlight.
 
 ## First-time setup
 
@@ -144,20 +141,29 @@ share no queries, databases or results. [Run a local search](docs/user-guide.md#
 
 ## Update
 
-The KBioSuite launcher can tell you when a newer release is out. It never downloads or
-installs anything. [Update checks](docs/user-guide.md#update-checks) describes when it
-checks and what it sends.
+The KBioSuite launcher can tell you when a newer release is out. A check downloads
+only a small release notice; the launcher never installs anything.
+[Update checks](docs/user-guide.md#update-checks) describes when it checks and what
+it sends.
 
-To update, quit all KBioSuite apps, download the new version and drag the KBioSuite
-folder onto the same Applications folder again. Choose **Replace** when asked. Your
-saved runs, settings and downloaded databases are kept, because they are stored in
-your Library folder, not in the apps.
+To update, quit the KBioSuite apps, download the new package and open it. It
+replaces the apps in `/Applications/KBioSuite`. Your saved runs, settings and
+databases are stored separately and survive the update.
+
+Versions 0.8.0 and earlier were installed by dragging a KBioSuite folder. If you
+dragged it into the Mac's Applications folder (`/Applications/KBioSuite`), the
+package updates it in place. If you put it in the Applications folder inside your
+home folder (`~/Applications/KBioSuite`) or anywhere else, the package installs a
+separate new copy. Open the new launcher in the Mac's Applications folder
+(`/Applications/KBioSuite`), then delete the old folder so that Spotlight finds only
+the new apps.
 
 ## Uninstall
 
 Delete these items in Finder (press **Cmd+Shift+G** to type a path):
 
-- `/Applications/KBioSuite` (or `~/Applications/KBioSuite`): the apps.
+- `/Applications/KBioSuite` for the package-installed apps. macOS may ask for an
+  administrator password. A local source build uses `~/Applications/KBioSuite`.
 - `~/Library/Application Support/KBioSuite` contains saved Kblast NCBI runs and
   the Local Library under `Kblast/Local/`. It also holds Kannotate databases,
   search caches and checkpoints, Kmatch engines, models, PDB100 and runs, the
@@ -241,9 +247,9 @@ appear briefly and close by themselves. When every check passes, it installs the
 apps in `~/Applications/KBioSuite/` and deletes the temporary folder. A local build is
 for your own use: it accepts any Python 3.14 release that uv provides, while the
 published download is built with one exact Python release. If a check fails, your
-previous installation is left untouched. If you also installed the download in
-`/Applications/KBioSuite`, delete one of the two copies so that Spotlight finds only
-one.
+previous installation is left untouched. The source build and the downloaded copy in
+`/Applications/KBioSuite` can coexist. Open the intended copy by its path in Finder
+if Spotlight shows both.
 
 The installer stops before changing anything when a KBioSuite app is running, when
 another installer is running, when the checkout has uncommitted changes or isn't on
@@ -275,7 +281,7 @@ Each update stores the build it replaces in that ZIP, so one previous build is k
 Running the installer again
 on the commit that is already installed checks the installation and leaves both files
 unchanged. `src/kbiosuite/version.py` is the sole suite
-version source: **0.8.0**.
+version source: **0.8.1**.
 
 A source checkout also gives command-line versions of the tools (`uv run kblast`,
 `uv run kannotate`, `uv run kstack`, `uv run kmatch`). The installer doesn't set up
@@ -305,8 +311,9 @@ analytics or usage statistics. The launcher can check GitHub for a newer release
 - In **NCBI Neighborhood Search**, **Run search** sends your protein sequence to
   NCBI BLAST (`blast.ncbi.nlm.nih.gov`).
 - It then requests records for the hits from NCBI E-utilities
-  (`eutils.ncbi.nlm.nih.gov`). Your contact email goes with every NCBI request; an API
-  key, if configured, goes only to E-utilities.
+  (`eutils.ncbi.nlm.nih.gov`). If you enter a contact email or have configured one,
+  Kblast includes it in BLAST and E-utilities requests. A configured API key goes only
+  to E-utilities.
 - **Open NCBI Protein BLAST** and the RID links open NCBI's website in your browser.
 
 **Kannotate**
@@ -326,7 +333,7 @@ analytics or usage statistics. The launcher can check GitHub for a newer release
 - **Fetch public PDB details and coordinates** (on by default; you can switch it off)
   sends only the PDB IDs of your hits to RCSB (`data.rcsb.org`) to show protein and
   ligand names. Full-atom 3D alignment export downloads public structure files from
-  `files.rcsb.org`. Your sequence and predicted structure are never sent. **RCSB ↗**
+  `files.rcsb.org`. These requests send neither your sequence nor your predicted structure to RCSB. **RCSB ↗**
   links open `www.rcsb.org` in your browser.
 - Setup downloads, only when you click a setup button:
   - uv from GitHub (`github.com`);
@@ -340,8 +347,8 @@ analytics or usage statistics. The launcher can check GitHub for a newer release
 
 **KBioSuite launcher**
 
-- The launcher of a downloaded copy checks for a newer release at most once a day,
-  after you choose **OK** in its first-run note. **Check for Updates…** checks when
+- After you choose **OK** in its first-run note, the downloaded launcher can check
+  automatically at most once every 24 hours. **Check for Updates…** checks when
   you choose it. The four tools don't check for updates.
 - Each check requests the public release feed from `github.com` and follows redirects
   only to `github.com` and `release-assets.githubusercontent.com`. It sends the app

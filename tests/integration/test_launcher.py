@@ -15,10 +15,13 @@ let cases: [(String, Bool?)] = [
     ("/Applications/KBioSuite/KBioSuite.app", false),
     ("/Applications/KBioSuite/KBioSuite.app", nil),
     ("/private/var/folders/xy/T/AppTranslocation/1F2E/d/KBioSuite.app", false),
-    ("/Volumes/KBioSuite 0.6.0/KBioSuite/KBioSuite.app", true),
+    ("/Volumes/ReadOnly/KBioSuite/KBioSuite.app", true),
 ]
+precondition(InstallLocation.title == "Reinstall KBioSuite in Applications")
 for (path, readOnly) in cases {
-    print(InstallLocation.problem(bundlePath: path, volumeIsReadOnly: readOnly) ?? "ok")
+    let problem = InstallLocation.problem(bundlePath: path, volumeIsReadOnly: readOnly)
+    if let problem { precondition(problem.hasSuffix(InstallLocation.recovery)) }
+    print(problem ?? "ok")
 }
 for path in CommandLine.arguments.dropFirst() {
     print(InstallLocation.problem(bundleURL: URL(fileURLWithPath: path)) ?? "ok")
@@ -45,5 +48,7 @@ def test_install_location_flags_translocation_and_read_only_volumes(tmp_path):
     assert "temporary, isolated location" in lines[2]
     assert "read-only volume" in lines[3]
     for line in lines[2:4]:
-        assert "drag the whole KBioSuite folder into your Applications folder" in line
+        assert "run the installer package and open KBioSuite from Applications › KBioSuite" in line
+        assert "run ./scripts/install-local.sh from the repository" in line
+        assert "your home folder’s Applications › KBioSuite" in line
     assert lines[4:] == ["ok"]  # a writable install location resolves through the URL API

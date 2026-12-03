@@ -557,3 +557,32 @@ def test_public_pre_supervisor_manifest_uses_historical_files_and_pins(project, 
     record(p.dest / provenance.MANIFEST, manifest)
     with pytest.raises(ValueError, match="committed build inputs"):
         installer.current_install(p.root, p.dest, True)
+
+
+def test_idle_check_clears_a_relisted_private_copy_but_never_a_running_one(tmp_path, monkeypatch):
+    stage = tmp_path / ".KBioSuite-install-fixture.noindex"
+    twin = stage / "startup/KBioSuite.app"
+    elsewhere = tmp_path / "Applications/KBioSuite/KBioSuite.app"
+    commands = []
+    monkeypatch.setattr(installer.subprocess, "run", lambda args, **kw: commands.append(list(args)))
+
+    # Listed again after its startup check: removed, read again, and the stage is idle.
+    observations = iter([{twin, elsewhere}, {elsewhere}])
+    monkeypatch.setattr(installer, "executable_paths", lambda: iter(()))
+    monkeypatch.setattr(installer, "registrations", lambda: next(observations))
+    installer.require_idle(stage)
+    assert commands == [[installer.LSREGISTER, "-u", twin]]
+
+    # An entry that survives removal still retains the stage for inspection.
+    monkeypatch.setattr(installer, "registrations", lambda: {twin})
+    with pytest.raises(installer.RetainStage, match="registrations"):
+        installer.require_idle(stage)
+
+    # While a process still runs from the stage, nothing is unregistered.
+    commands.clear()
+    monkeypatch.setattr(
+        installer, "executable_paths", lambda: iter([twin / "Contents/MacOS/KBioSuite"])
+    )
+    with pytest.raises(installer.RetainStage, match="processes"):
+        installer.require_idle(stage)
+    assert not commands

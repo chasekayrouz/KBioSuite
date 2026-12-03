@@ -2,18 +2,21 @@ import Foundation
 
 /// Whether the launcher runs from a place where its sibling suite apps are unreachable or the
 /// suite cannot stay: App Translocation (Gatekeeper runs a quarantined app alone from a random
-/// read-only path) or a read-only volume such as a mounted disk image.
+/// read-only path) or a read-only volume.
 enum InstallLocation {
-    static let title = "Move KBioSuite to Applications"
+    static let title = "Reinstall KBioSuite in Applications"
+    static let recovery = "Quit the suite apps. If you downloaded KBioSuite, run the installer package "
+        + "and open KBioSuite from Applications › KBioSuite. If you built it from source, "
+        + "run ./scripts/install-local.sh from the repository and open KBioSuite from your home folder’s Applications › KBioSuite."
 
     static func problem(bundlePath: String, volumeIsReadOnly: Bool?) -> String? {
         if bundlePath.contains("/AppTranslocation/") {
             return "macOS is running KBioSuite from a temporary, isolated location, so it cannot find the other suite apps. "
-                + "Quit, drag the whole KBioSuite folder into your Applications folder, then open KBioSuite from there."
+                + recovery
         }
         if volumeIsReadOnly == true {
-            return "KBioSuite is running from a read-only volume, such as the disk image it came on. "
-                + "Quit, drag the whole KBioSuite folder into your Applications folder, then open KBioSuite from there."
+            return "KBioSuite is running from a read-only volume. "
+                + recovery
         }
         return nil
     }

@@ -105,7 +105,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, ObservableObject 
     static func openTool(_ name: String, smokeEnvironment: [String: String] = [:], completion: @escaping @MainActor (String?) -> Void) {
         let url = toolURL(name)
         guard FileManager.default.fileExists(atPath: url.path) else {
-            completion(locationProblem ?? "\(name).app is missing. Keep the five suite apps together."); return
+            completion(locationProblem ?? "\(name).app is missing. \(InstallLocation.recovery)"); return
         }
         let configuration = NSWorkspace.OpenConfiguration()
         if !smokeEnvironment.isEmpty { configuration.environment = smokeEnvironment }

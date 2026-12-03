@@ -31,8 +31,9 @@ automatically.
 | Kstack | GenBank files, one record each | A portable HTML project, SVG figures and protein FASTA |
 | Kmatch | A protein sequence or one-record FASTA, optionally an A3M alignment | Predicted structures, homolog tables and superposed 3D alignments |
 
-**Where the apps keep their data.** Everything lives in your Library folder, not in
-the apps, so updating the apps keeps it:
+**What is installed where.** The downloaded package places all five apps in
+`/Applications/KBioSuite`. A source build installs them in `~/Applications/KBioSuite`.
+The apps keep their working data separately. These are their default locations:
 
 | Location | Contents |
 | --- | --- |
@@ -523,9 +524,10 @@ updated.
 
 ## Update checks
 
-The KBioSuite launcher can tell you when a newer release is on GitHub. It never
-downloads or installs anything. The four tools don't check for updates. To install an
-update, follow [Update](../README.md#update) in the README.
+The KBioSuite launcher can tell you when a newer release is on GitHub. A check
+downloads only a small release notice; the launcher never installs anything. The four
+tools don't check for updates. To install an update, follow [Update](../README.md#update)
+in the README.
 
 **Which copies check by themselves.** Only the launcher from the published download
 checks automatically. That copy carries the publisher's Developer ID signature and a
@@ -550,8 +552,8 @@ a later version of macOS, or that the check failed.
 **What you see.** When a newer build runs on your Mac, the launcher names its version
 and build number.
 
-- **Open Release Page…** opens the release page in your browser. Download the disk
-  image there and install it as described in [Update](../README.md#update).
+- **Open Release Page…** opens the release page in your browser. Download the installer
+  package there and install it as described in [Update](../README.md#update).
 - **Skip This Build** stops automatic checks from showing that build. **Check for
   Updates…** still shows it.
 - **Later** hides the note until the next check.
@@ -604,20 +606,21 @@ same command with `--resume` to continue. Add `--help` to any command for detail
 
 ## Troubleshooting
 
-**KBioSuite says it can't find the other apps, or asks you to move it to
-Applications.** Quit and check that the whole KBioSuite folder, with all five apps, is
-in Applications. Then open KBioSuite from there. If the message appears again, open
-each tool from Finder or Spotlight. Each tool works on its own.
+**The launcher can't find the other apps or asks you to reinstall.** Quit the suite
+apps and run the installer package again. If you deleted it, download it again from
+the release page. In Finder, open **Applications › KBioSuite** and double-click
+**KBioSuite**. If you kept an older downloaded copy
+elsewhere, delete that old folder after checking the new one. For a source build,
+open the launcher in `~/Applications/KBioSuite`.
 
 **Check for Updates… says it couldn't check.** Check your internet connection and try
 again later. A network that blocks GitHub also blocks the check. The
 [releases page](https://github.com/chasekayrouz/KBioSuite/releases) lists every
 release.
 
-**macOS asks whether to open an app downloaded from the internet.** This happens once
-for each app after installing or updating. Click **Open**. If macOS says an app is
-damaged or can't be checked, delete the KBioSuite folder and install a fresh
-download; don't turn off macOS security settings.
+**macOS can't verify the download or says it's damaged.** Download a fresh installer
+package from the KBioSuite release page and try again. If your Mac is managed, ask
+your administrator about its installation settings.
 
 **Kannotate says tools are missing.** Install HMMER and BLAST+ (`brew install hmmer
 blast`), then click **Refresh status**.
@@ -666,9 +669,9 @@ or unusable indexes, select the item in **Library** and use **Rebuild database**
 If the item is in use, first let the operation finish, export any result you
 need and dismiss it. Rebuilding needs working BLAST+ and the retained sequences.
 
-**An app doesn't appear in Spotlight.** Open the KBioSuite folder in Applications in
-Finder and double-click the app. Spotlight may need a few minutes to find newly
-installed apps.
+**An app doesn't appear in Spotlight.** In Finder, open the KBioSuite folder in
+Applications (in your home Applications folder for a source build) and double-click
+the app. Spotlight may need a few minutes to find newly installed apps.
 
 ## Limitations
 

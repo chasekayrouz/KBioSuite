@@ -196,6 +196,12 @@ def registrations():
 def require_idle(stage):
     active = [p for p in executable_paths() if p.is_relative_to(stage)]
     known = sorted(p for p in registrations() if p.is_relative_to(stage))
+    if known and not active:
+        # LaunchServices can list a private test copy again shortly after its startup check
+        # removed it. Nothing runs from the stage, so remove those entries and read once more.
+        for path in known:
+            subprocess.run([LSREGISTER, "-u", path], capture_output=True)
+        known = sorted(p for p in registrations() if p.is_relative_to(stage))
     if active or known:
         raise RetainStage(f"Inspect staging at {stage}; processes {active}, registrations {known}")
 
